@@ -49,7 +49,7 @@ pip install -r requirements.txt
 
 ```bash
 python -m src.flood.run_pipeline   # writes all files in outputs/
-streamlit run app/app.py           # web demo
+streamlit run app/streamlit_app.py # web demo
 ```
 
 ## Method
