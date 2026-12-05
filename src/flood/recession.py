@@ -8,10 +8,10 @@ thresholds or outputs/flood_mask.tif.
 
 Steps:
   1. STAC search on Microsoft Planetary Computer, collection `sentinel-1-rtc` (gamma0 RTC, the
-     same product as the pack), AOI bbox, 2020-04-01..2020-06-15, any platform. Only relative
+     same product as the pack), AOI bbox, 2020-04-01..2020-06-05, any platform. Only relative
      orbit 151 descending is kept, so incidence angle and look direction match the pack.
      Over this AOI only Sentinel-1A acquired in 2020 (no S1B in the catalogue), so the
-     revisit is 12 days: 11 Apr, 23 Apr | breach 1 May | 5 May, 17 May, 29 May, 10 Jun.
+     revisit is 12 days: 11 Apr, 23 Apr | breach 1 May | 5 May, 17 May, 29 May.
   2. VV/VH assets (linear gamma0 power, float32, NoData -32768) are read windowed, reprojected
      onto the pack grid (bilinear, in linear power), converted to dB (10*log10) and rounded to
      0.01 dB like the pack. Cached as on-grid GeoTIFFs in data/extra/s1/ (git-ignored).
@@ -50,7 +50,7 @@ from src.flood import detect
 STAC_URL = "https://planetarycomputer.microsoft.com/api/stac/v1"
 COLLECTION = "sentinel-1-rtc"
 AOI_BBOX_LL = (68.22, 40.35, 68.56, 40.62)
-DATETIME = "2020-04-01/2020-06-15"
+DATETIME = "2020-04-01/2020-06-05"  # 11 Apr, 23 Apr | 5, 17, 29 May (10 Jun left out: scope)
 REL_ORBIT = 151
 ORBIT_STATE = "descending"
 POLS = ("vv", "vh")
@@ -135,6 +135,19 @@ def _read_on_grid(href: str) -> np.ndarray:
     return np.round(db, 2).astype("float32")  # pack is rounded to 0.01 dB
 
 
+def _read_retry(href: str, tries: int = 3) -> np.ndarray:
+    """_read_on_grid with a few retries: long COG reads over HTTP fail now and then."""
+    for k in range(1, tries + 1):
+        try:
+            return _read_on_grid(href)
+        except Exception as exc:  # noqa: BLE001
+            if k == tries:
+                raise
+            _log(f"read failed ({type(exc).__name__}), retry {k}/{tries - 1} in {5 * k} s")
+            time.sleep(5 * k)
+    raise RuntimeError("unreachable")
+
+
 def _write_cache(path: Path, arr: np.ndarray, tags: dict) -> None:
     prof = io.grid_profile()
     prof.update(count=1, dtype="float32", nodata=np.nan, compress="deflate", predictor=3)
@@ -147,15 +160,22 @@ def _write_cache(path: Path, arr: np.ndarray, tags: dict) -> None:
 def fetch(force: bool = False) -> tuple[list[dict], dict[str, dict[str, np.ndarray]]] | None:
     """Return (passes, {date: {"vv": dB, "vh": dB}}) or None if the data cannot be obtained."""
     S1_DIR.mkdir(parents=True, exist_ok=True)
+
+    def cached():
+        if not _meta_path().exists():
+            return None
+        meta = json.loads(_meta_path().read_text(encoding="utf-8"))
+        if not all(_cache_path(p["date"], pol).exists() for p in meta for pol in POLS):
+            return None
+        return meta, {p["date"]: {pol: io.read_float(_cache_path(p["date"], pol)) for pol in POLS}
+                      for p in meta}
+
+    if not force and (hit := cached()) is not None:  # no network needed once cached
+        _log(f"using the cache in {S1_DIR} ({len(hit[1])} dates)")
+        return hit
     try:
         passes = search()
     except Exception as exc:  # offline, DNS, service down
-        if _meta_path().exists():
-            passes = json.loads(_meta_path().read_text(encoding="utf-8"))
-            if all(_cache_path(p["date"], pol).exists() for p in passes for pol in POLS):
-                _log(f"STAC search failed ({type(exc).__name__}); using the cache in {S1_DIR}")
-                return passes, {p["date"]: {pol: io.read_float(_cache_path(p["date"], pol))
-                                            for pol in POLS} for p in passes}
         print(f"[s1] Could not search Planetary Computer ({type(exc).__name__}: {exc}). "
               "Recession analysis skipped (check the internet connection and rerun).")
         return None
@@ -176,7 +196,7 @@ def fetch(force: bool = False) -> tuple[list[dict], dict[str, dict[str, np.ndarr
                         continue
                     arr = None
                     for p in group:  # several slices on one date: fill gaps in order
-                        a = _read_on_grid(p["item"].assets[pol].href)
+                        a = _read_retry(p["item"].assets[pol].href)
                         arr = a if arr is None else np.where(np.isnan(arr), a, arr)
                     _write_cache(cp, arr, {"date": d, "items": ",".join(p["id"] for p in group),
                                            "units": "gamma0 RTC dB = 10*log10(linear), 0.01 dB",
@@ -211,6 +231,21 @@ def _rule(params: dict, pre: dict, post: dict) -> dict:
     return detect.detect(params, sar)
 
 
+def duration_counts(first: np.ndarray, later: list[np.ndarray]) -> np.ndarray:
+    """Consecutive-pass count per pixel of the first (5 May) mask.
+
+    1 = flagged on 5 May only, 2 = also on the next pass, ... ; 0 = not in the first mask.
+    A pixel that drops out and is flagged again later does not count the later passes.
+    """
+    dur = np.zeros(first.shape, dtype="uint8")
+    alive = first.astype(bool).copy()
+    dur[alive] = 1
+    for m in later:
+        alive &= m.astype(bool)
+        dur[alive] += 1
+    return dur
+
+
 def _plot_png(df: pd.DataFrame, masks: dict, aoi: np.ndarray, path: Path) -> None:
     import matplotlib
     matplotlib.use("Agg")
@@ -233,6 +268,7 @@ def _plot_png(df: pd.DataFrame, masks: dict, aoi: np.ndarray, path: Path) -> Non
         xc = pd.to_datetime(ctrl.date)
         ax.plot(xc, ctrl.flooded_ha, "D", color=C_CTRL, ms=9, mfc="white", mew=2,
                 label="CONTROL 11 Apr -> 23 Apr (no flood): false-alarm floor")
+        ax.axhline(ctrl.flooded_ha.iloc[0], color=C_CTRL, ls=":", lw=1.2, zorder=0)
         ax.annotate(f"control\n{ctrl.flooded_ha.iloc[0]:,.0f} ha", (xc.iloc[0], ctrl.flooded_ha.iloc[0]),
                     textcoords="offset points", xytext=(0, 14), ha="center", fontsize=9, color="#333")
     ax.axvline(pd.Timestamp(BREACH), color="#b00020", lw=1.2, ls="--")
@@ -368,18 +404,19 @@ def run(params: dict | None = None, make_figures: bool = True) -> dict:
     dates = sorted(raw)
     pre_dates = [d for d in dates if d < PRE]
     control = pre_dates[-1] if pre_dates else None  # latest pass before the baseline
-    post_dates = [d for d in dates if date.fromisoformat(d) > BREACH]
+    # 5 May always comes from the pack, so it is first even if the STAC search missed it
+    post_dates = sorted({d for d in dates if date.fromisoformat(d) > BREACH} | {POST})
     n05 = int(flood_0505.sum())
 
     def add_row(d, role, baseline, m, valid, note):
         cov = 100.0 * (valid & aoi).sum() / aoi.sum()
         rows.append({
             "date": d, "days_after_breach": (date.fromisoformat(d) - BREACH).days,
-            "platform": plat.get(d, "SENTINEL-1A"), "flooded_ha": round(m.sum() * ha, 2),
+            "flooded_ha": round(m.sum() * ha, 2),
             "flooded_cropland_ha": round((m & crop).sum() * ha, 2),
             "still_flooded_share_of_5may": round((m & flood_0505).sum() / n05, 4) if n05 else np.nan,
             "notes": note + (f"; AOI coverage {cov:.1f}%" if cov < 99.9 else ""),
-            "role": role, "baseline_date": baseline,
+            "role": role, "baseline_date": baseline, "platform": plat.get(d, "SENTINEL-1A"),
             "outside_5may_footprint_ha": round((m & ~flood_0505).sum() * ha, 2),
             "aoi_valid_pct": round(cov, 2), "item_id": ids.get(d, ""),
         })
@@ -415,11 +452,7 @@ def run(params: dict | None = None, make_figures: bool = True) -> dict:
     df.to_csv(OUT_CSV, index=False)
 
     # --- 3. duration -------------------------------------------------------------------
-    dur = np.zeros(aoi.shape, dtype="uint8")
-    alive = flood_0505.copy()
-    for d in post_dates:
-        alive &= masks[d]
-        dur[alive] += 1
+    dur = duration_counts(flood_0505, [masks[d] for d in post_dates if d != POST])
     out = np.where(aoi & valid_0505, dur, io.MASK_NODATA).astype("uint8")
     prof = io.grid_profile()
     prof.update(dtype="uint8", nodata=io.MASK_NODATA, count=1, compress="lzw", predictor=1)

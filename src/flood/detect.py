@@ -4,7 +4,8 @@ Rule (parameters in config/params.yaml, tuned on the 10 dev points only):
   1. Lee speckle filter on each dB image (in linear power).
   2. New water = backscatter DECREASE: post_vv - pre_vv < vv_diff_max_db
      AND post_vv < post_vv_max_db (post image looks like open water).
-     Optionally the same decrease in VH.
+     AND post_vh - pre_vh < vh_diff_max_db when use_vh is set (on in the
+     final config: dVV < -3 dB, post VV < -15 dB, dVH < -1 dB).
   3. Exclude permanent_water_mask == 1, so reservoir drawdown (a backscatter
      increase over the drained margins) can never count as new flooding.
   4. Drop connected patches smaller than min_patch_pixels.
