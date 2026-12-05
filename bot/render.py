@@ -214,3 +214,86 @@ def render_map(index, result: dict) -> bytes:
     buf = io.BytesIO()
     fig.savefig(buf, format="png", dpi=DPI)
     return buf.getvalue()
+
+
+# ---------- before / after radar ----------
+
+BA_HALF_M = 1500.0  # crop of 3 km x 3 km around the point
+BA_RANGE_DB = (-25.0, 0.0)  # same stretch as the web app; open water is below about -18 dB in VV
+
+
+def _sar_crop(path, x: float, y: float, half_m: float):
+    """VV window around (x, y) in dB (NaN = NoData) and its extent; None if it misses the raster."""
+    import rasterio
+    from rasterio.windows import Window
+
+    with rasterio.open(path) as src:
+        res = abs(src.transform.a)
+        n = int(round(2 * half_m / res))
+        col, row = ~src.transform * (x, y)
+        c0, r0 = int(math.floor(col - n / 2)), int(math.floor(row - n / 2))
+        if c0 + n <= 0 or r0 + n <= 0 or c0 >= src.width or r0 >= src.height:
+            return None, None
+        data = src.read(1, window=Window(c0, r0, n, n), boundless=True,
+                        fill_value=src.nodata if src.nodata is not None else np.nan).astype("float32")
+        if src.nodata is not None:
+            data[data == src.nodata] = np.nan
+        x0, y1 = src.transform * (c0, r0)
+        x1, y0 = src.transform * (c0 + n, r0 + n)
+    if not np.isfinite(data).any():
+        return None, None
+    return data, (min(x0, x1), max(x0, x1), min(y0, y1), max(y0, y1))
+
+
+def render_before_after(lon: float, lat: float, pre_path, post_path, crs: str,
+                        pre_label: str = "Before: 23 Apr 2020",
+                        post_label: str = "After: 5 May 2020") -> bytes | None:
+    """Two-panel PNG: VV backscatter around the point before and after, same colour scale.
+
+    Returns None when there is no radar data around the point (outside the pilot area).
+    """
+    px, py = _to_utm(crs).transform(lon, lat)
+    pre, extent = _sar_crop(pre_path, px, py, BA_HALF_M)
+    post, extent_post = _sar_crop(post_path, px, py, BA_HALF_M)
+    if pre is None or post is None:
+        return None
+
+    w_in, h_in = 8.6, 5.6
+    fig = Figure(figsize=(w_in, h_in), dpi=DPI, facecolor="white")
+    FigureCanvasAgg(fig)
+    fig.text(0.5, 0.965, f"Sentinel-1 radar (VV) around {lat:.5f} N, {lon:.5f} E",
+             ha="center", va="top", fontsize=11, fontweight="bold")
+    side = 0.455  # axes width as a share of the figure; height chosen to keep pixels square
+    ax_h = side * w_in / h_in
+    bottom = 0.165
+    halo = [patheffects.withStroke(linewidth=3, foreground="white")]
+    im = None
+    for i, (data, ext, title) in enumerate(((pre, extent, pre_label), (post, extent_post, post_label))):
+        ax = fig.add_axes([0.03 + i * (side + 0.03), bottom, side, ax_h])
+        ax.set_facecolor(COLOR_OUTSIDE)
+        im = ax.imshow(data, extent=ext, cmap="gray", vmin=BA_RANGE_DB[0], vmax=BA_RANGE_DB[1],
+                       interpolation="nearest", origin="upper")
+        ax.plot(px, py, marker="o", ms=17, mfc="none", mec="white", mew=4.5, zorder=4)
+        ax.plot(px, py, marker="o", ms=17, mfc="none", mec=COLOR_USER, mew=2.2, zorder=5)
+        ax.set_xlim(ext[0], ext[1])
+        ax.set_ylim(ext[2], ext[3])
+        ax.set_aspect("equal")
+        ax.set_xticks([])
+        ax.set_yticks([])
+        ax.set_title(title, fontsize=10.5, fontweight="bold", pad=5)
+        if i == 1:
+            win = (ext[0], ext[2], ext[1], ext[3])
+            _scale_bar(ax, win)
+        if i == 0:
+            ax.text(0.02, 0.98, "N ↑", transform=ax.transAxes, ha="left", va="top", fontsize=9,
+                    fontweight="bold", path_effects=halo)
+
+    cax = fig.add_axes([0.25, 0.095, 0.5, 0.03])
+    cb = fig.colorbar(im, cax=cax, orientation="horizontal", extend="both")
+    cb.ax.tick_params(labelsize=8)
+    cb.set_label("VV backscatter, dB   (dark = smooth surface such as open water;  "
+                 "bright = rough ground, vegetation, buildings)", fontsize=8)
+
+    buf = io.BytesIO()
+    fig.savefig(buf, format="png", dpi=DPI)
+    return buf.getvalue()
