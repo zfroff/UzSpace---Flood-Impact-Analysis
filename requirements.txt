@@ -9,3 +9,11 @@ pyproj>=3.7
 matplotlib>=3.11
 scikit-image>=0.26
 folium>=1.0
+pyyaml>=6.0
+
+# Web demo, routing, bot (Dev B)
+streamlit>=1.40
+streamlit-folium>=0.22
+networkx>=3.4
+aiogram>=3.15
+python-dotenv>=1.0

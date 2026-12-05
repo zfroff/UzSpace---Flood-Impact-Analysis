@@ -1,0 +1,23 @@
+# Detection parameters. Owner: Dev A (feature/core-analysis).
+# Starting values only. Tune them on the 10 dev points (05_validation/dev_examples.gpkg)
+# and NEVER on the 36 validation points. Write down why each final value was chosen
+# in docs/METHODS.md.
+
+speckle_filter:
+  method: lee          # lee | median | none
+  window: 5            # pixels (5 x 5 = 50 m x 50 m)
+
+change_detection:
+  # New water = backscatter DECREASE (post - pre), never an absolute difference,
+  # so reservoir drawdown (backscatter increase) is not counted.
+  vv_diff_max_db: -3.0     # post_vv - pre_vv must be below this
+  post_vv_max_db: -15.0    # post_vv must also look like open water
+  use_vh: false            # extra VH condition against wet-soil false positives
+  vh_diff_max_db: -3.0
+
+permanent_water:
+  exclude_mask: true       # exclude permanent_water_mask.tif == 1
+
+cleanup:
+  min_patch_pixels: 20     # 20 px x 100 m2 = 0.2 ha; smaller patches are dropped
+  connectivity: 8

@@ -7,3 +7,9 @@ data/
 __pycache__/
 *.pyc
 .ipynb_checkpoints/
+
+# Secrets (Telegram token etc.)
+.env
+
+# Generated map previews for the web app
+app/cache/
