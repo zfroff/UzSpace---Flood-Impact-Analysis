@@ -29,7 +29,7 @@ The data pack is **not** in this repository.
    folder (Google Drive) or hackathon.uzspace.uz.
 2. Unzip it so that the folders sit here:
    ```
-   data/sardoba_pack/01_aoi/ ... data/sardoba_pack/06_templates/
+   data/uzspace_ch1_sardoba_flood_pack/01_aoi/ ... 06_templates/
    ```
    or set `FLOOD_DATA_DIR` to the unzipped folder.
 3. Check: `python -m src.common.paths`

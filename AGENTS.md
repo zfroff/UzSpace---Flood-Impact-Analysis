@@ -14,23 +14,28 @@ potentially exposed cropland and roads inside the pilot boundary. It is a 24-hou
 Two people build in parallel, each on their own branch. Several agent sessions may run on the same machine at once.
 
 - **`main` only receives merges.** Don't commit feature work directly to it.
-- **One branch per task, one folder per branch.** On the main machine every branch has its own git worktree:
+- **Agreed split** (full task list and timeline in `PLAN.md`, output schemas in `docs/CONTRACT.md`):
 
-  | Folder | Branch | Scope |
+  | Branch | Owner | Scope |
   |---|---|---|
-  | `Desktop/UzSpace` | `main` | merges only |
-  | `Desktop/UzSpace-worktrees/flood` | `flood` | flood detection → the flood mask |
-  | `Desktop/UzSpace-worktrees/exposure` | `exposure` | exposure totals, validation, priority list, map |
+  | `main` | both | final merge only |
+  | `dev` | both | integration: plan, contract, shared files; feature branches merge here at checkpoints |
+  | `feature/core-analysis` | Dev A | flood mask, exposure totals, validation, priority list, all files in `outputs/` |
+  | `feature/demo-app` | Dev B | Streamlit web demo, safe places and routing, Telegram bot, README |
 
-  The split may change once the team plan is agreed; update this table when it does.
+  Dev A may split the core into sub-branches (e.g. `flood`, `exposure`) as long as they stay inside Dev A's folders.
+- **One branch per task, one folder per branch.** On a machine running several agent sessions, give every branch its
+  own git worktree.
 - **Never `git checkout` / `git switch` another branch inside a worktree.** That changes files under every session
   using that folder. To work on another branch, open that branch's folder.
 - **New task branch:** from `Desktop/UzSpace`, run
   `git worktree add ../UzSpace-worktrees/<name> -b <name>`, then link the data pack into it (PowerShell):
   `New-Item -ItemType Junction -Path ..\UzSpace-worktrees\<name>\data -Target <full path to UzSpace\data>`.
-- **Stay in your lane:** edit only files your branch owns. Shared files (`geo_env.py`, `requirements.txt`,
-  `AGENTS.md`, `src/config.py` if added) change through `main` so both branches pick them up by merging `main`.
-- Push your branch and open a pull request into `main`; merge `main` back into your branch to pick up the other side.
+- **Stay in your lane:** edit only files your branch owns (ownership table in `PLAN.md`). Shared files (`geo_env.py`,
+  `requirements.txt`, `AGENTS.md`, `PLAN.md`, `src/common/`, `docs/CONTRACT.md`) change through `dev` so both
+  branches pick them up by merging `dev`.
+- Push your branch and merge it into `dev` at checkpoints; merge `dev` back into your branch to pick up the other
+  side. `dev` goes into `main` once, before submission.
 - Don't commit or push unless the person you're working for asks you to.
 
 ## Environment
@@ -65,9 +70,10 @@ Two people build in parallel, each on their own branch. Several agent sessions m
 
 ## Hand-off between branches
 
-- `flood` produces **`outputs/flood_mask.tif`**: uint8, 1 = likely new flood, 0 = not, 255 = outside AOI / NoData, on
+- The core produces **`outputs/flood_mask.tif`**: uint8, 1 = likely new flood, 0 = not, 255 = outside AOI / NoData, on
   the data pack's exact 10 m grid in EPSG:32642.
-- `exposure` reads only that file, so it can be built against a test mask before the real one exists.
+- Exposure, the web app and the bot read only that file, so they can be built against a test mask before the real
+  one exists. All other output schemas are in `docs/CONTRACT.md`.
 - Change this contract only by agreement, and update this section when you do.
 
 ## Required outputs (`outputs/`)

@@ -66,7 +66,10 @@ git checkout <своя ветка>
 |---|---|
 | `src/flood/`, `notebooks/`, `config/params.yaml`, `outputs/`, `docs/METHODS.md` | Dev A |
 | `app/`, `bot/`, `src/safety/`, `docs/` (кроме METHODS.md и CONTRACT.md), `README.md` | Dev B |
-| `requirements.txt`, `.gitignore`, `src/common/`, `docs/CONTRACT.md`, `PLAN.md`, `geo_env.py` | общие, только через `dev` |
+| `requirements.txt`, `.gitignore`, `src/common/`, `docs/CONTRACT.md`, `PLAN.md`, `geo_env.py`, `AGENTS.md` | общие, только через `dev` |
+
+Данные лежат в `data/uzspace_ch1_sardoba_flood_pack/` (как в AGENTS.md). Во всех скриптах сначала
+`import geo_env`, потом rasterio/geopandas.
 
 Разделы README «Method» и «Validation» Dev A пишет в `docs/METHODS.md`, Dev B переносит их в README в конце.
 
@@ -84,7 +87,7 @@ B не ждёт A: до 16:30 работает со снимками напря�
       2903×3018 и правильно читается NoData (−9999 для SAR, 255 для масок). Взять VV/VH до и после
       в 10 dev-точках, посмотреть гистограмму `post − pre`, найти водоём Сардобы.
 - [ ] **A2. Черновая маска v0** (до 16:30, сразу мерж в `dev`). `post_vv − pre_vv < −3 dB` и
-      `post_vv < −15 dB`, без постоянной воды, обрезка по AOI. Выдать `new_flood_mask.tif` и 4 числа.
+      `post_vv < −15 dB`, без постоянной воды, обрезка по AOI. Выдать `outputs/flood_mask.tif` и 4 числа.
 - [ ] **A3. Speckle-фильтр.** Lee 5×5 или медианный, сравнить на dev-точках.
 - [ ] **A4. Пороги.** Подбор на 10 dev-точках, плюс Otsu по гистограмме `post − pre` как независимая
       проверка. VH как дополнительное условие против мокрой почвы на поливных полях.

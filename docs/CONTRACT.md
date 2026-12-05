@@ -21,11 +21,14 @@ Only `priority_locations.csv` uses EPSG:4326 lat/lon.
 | `exposed_roads.gpkg` | GPKG lines | Road geometry clipped to the flood extent. Columns: `highway`, `is_drivable`, `exposed_km`. |
 | `exposed_cropland.tif` | GeoTIFF uint8 | `1` = cropland inside the flood extent, `0` = other, `255` = NoData. |
 
-## Extra (for the app and bot)
+## Hand-off file (same as in AGENTS.md)
 
 | File | Type | Content |
 |---|---|---|
-| `new_flood_mask.tif` | GeoTIFF uint8 | `1` = likely new flood, `0` = no new flood, `255` = outside AOI / NoData. Same grid as the pack. |
+| `flood_mask.tif` | GeoTIFF uint8 | `1` = likely new flood, `0` = no new flood, `255` = outside AOI / NoData. Exact pack grid, EPSG:32642. |
+
+Exposure, the app and the bot read only this file, so they can be built against a test mask
+before the real one exists.
 
 ## Fixed vocabularies
 

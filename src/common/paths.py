@@ -9,9 +9,11 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 
-# The data pack is not committed. Unzip it into data/sardoba_pack/
+# The data pack is not committed. Unzip it into data/uzspace_ch1_sardoba_flood_pack/
 # or point FLOOD_DATA_DIR to wherever it lives on your machine.
-DATA_DIR = Path(os.environ.get("FLOOD_DATA_DIR", ROOT / "data" / "sardoba_pack"))
+DATA_DIR = Path(
+    os.environ.get("FLOOD_DATA_DIR", ROOT / "data" / "uzspace_ch1_sardoba_flood_pack")
+)
 OUTPUT_DIR = ROOT / "outputs"
 CONFIG_PATH = ROOT / "config" / "params.yaml"
 
@@ -49,8 +51,9 @@ OUT_FLOOD_EXTENT = OUTPUT_DIR / "new_flood_extent.gpkg"
 OUT_EXPOSED_ROADS = OUTPUT_DIR / "exposed_roads.gpkg"
 OUT_EXPOSED_CROPLAND = OUTPUT_DIR / "exposed_cropland.tif"
 
-# Extra output for the app and bot: the flood mask as a raster on the pack grid
-OUT_FLOOD_MASK = OUTPUT_DIR / "new_flood_mask.tif"
+# Hand-off file (AGENTS.md): the flood mask as a raster on the pack grid.
+# Exposure, the app and the bot read only this file.
+OUT_FLOOD_MASK = OUTPUT_DIR / "flood_mask.tif"
 
 INPUTS = [
     AOI_GPKG, PRE_VV, PRE_VH, POST_VV, POST_VH, JRC_OCCURRENCE, PERMANENT_WATER,
