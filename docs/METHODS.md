@@ -322,6 +322,52 @@ fields, so the people numbers are small.
 - The 3× gap between GHSL and WorldPop shows how rough small-area modelled population is.
 - All of it means *potentially exposed*, not affected.
 
+## 5e. Flood recession (report only)
+
+The headline map is one snapshot, 4 days after the breach. `src/flood/recession.py` downloads every later
+Sentinel-1 pass of the **same geometry** (relative orbit 151 descending, gamma0 RTC from Microsoft Planetary
+Computer `sentinel-1-rtc`, reprojected onto the pack grid) and runs the **exact frozen rule** (Lee 5 × 5,
+ΔVV < −3 dB, post VV < −15 dB, ΔVH < −1 dB, permanent water excluded, patches < 20 px removed) against the pack's
+**23 April** baseline. No threshold was changed or tuned for this.
+
+- **Download check:** the downloaded 23 April and 5 May images are identical to the pack's `02_sar` files (median
+  |diff| 0.00 dB, r = 1.00000, 100 % of pixels within 0.01 dB). The rule on the downloaded pair reproduces
+  `outputs/flood_mask.tif` exactly (IoU 1.0000, 0 pixels different).
+- **Control (both images before the breach):** 11 April → 23 April through the same rule flags **105 ha** (49 ha of
+  cropland). That is the false-alarm floor from irrigation, wet soil and crop change over a 12-day gap: about **1 %**
+  of the 5 May area.
+
+| Date | Days after breach | Flagged (ha) | Cropland (ha) | Share of the 5 May mask still flagged | Flagged outside the 5 May mask (ha) |
+|---|---:|---:|---:|---:|---:|
+| Control 11 → 23 Apr | — | 105 | 49 | — | 105 |
+| **5 May** | 4 | **10,230** | **5,307** | 100 % | 0 |
+| 17 May | 16 | 2,543 | 1,279 | 22.1 % | 277 |
+| 29 May | 28 | 1,128 | 636 | 7.4 % | 368 |
+
+**Duration** (`outputs/flood_duration.tif`: for each 5 May flood pixel, the number of consecutive passes from 5 May
+on which it stayed flagged, 1–3; 0 elsewhere; 255 outside the AOI):
+
+| Still flagged on every pass up to | Days after 5 May | Days after breach | Flood (ha) | Cropland (ha) |
+|---|---:|---:|---:|---:|
+| 17 May | ≥ 12 | ≥ 16 | 2,266 | **1,103** |
+| 29 May | ≥ 24 | ≥ 28 | 487 | **264** |
+
+So about **1,100 ha of cropland stayed under water for at least 12 more days** after 5 May (16 days after the
+breach), and about **260 ha for at least 24 more days** (4 weeks after the breach). Most of the flood had drained or
+soaked in by 17 May. Files: `outputs/flood_recession.csv`, `outputs/flood_duration.tif`; figures
+`notebooks/figures/07_recession.png` and `07_recession.gif`.
+
+**Caveats:**
+
+- Every date is compared with the **same 23 April baseline**, so the gap grows to 24 and 36 days. Crop growth and
+  the timing of irrigation affect the later dates more than 5 May. The 368 ha flagged on 29 May outside the 5 May
+  footprint are more likely irrigation or wet soil than flood water; the 12-day control (105 ha) understates the
+  floor for those longer gaps.
+- Same frozen thresholds, no tuning; nothing here changes the headline map or any graded number.
+- Only Sentinel-1A covers this orbit in 2020 (no Sentinel-1B in the catalogue), so the revisit is 12 days. A pixel
+  flagged on consecutive passes is assumed to have stayed wet in between; durations are only resolved to 12 days.
+- The same radar limitations as the main map apply (water under vegetation and among buildings is missed).
+
 ## 6. Uncertainty and limitations
 
 - **Missed flooding under vegetation and near buildings.** Double bounce between the water and stems or walls

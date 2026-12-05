@@ -51,6 +51,17 @@ haqiqiydan kamroq boʻlishi ehtimoli yuqori. Copernicus EMS Global Flood Monitor
 oʻsha Sentinel-1A oʻtishi) solishtirganda: GFM suv bosgan hududining **94 %** ini biz ham aniqlaymiz, IoU **0,67**.
 Ikkala solishtirish ham chegaraviy qiymatlar qotirilgandan keyin bajarilgan va sozlashga taʼsir qilmagan.
 
+## Suvning chekinishi (faqat hisobot uchun)
+
+Oʻsha qotirilgan chegaraviy qiymatlar xuddi shu orbitadagi (151, pasayuvchi) keyingi Sentinel-1A oʻtishlariga, har
+doim 23-aprel suratiga nisbatan qoʻllandi; hech narsa sozlanmadi. Suv bosgan maydon: 5-may (+4 kun) **10 230 ga**,
+17-may (+16 kun) **2 543 ga**, 29-may (+28 kun) **1 128 ga**. **Nazorat** — 11 → 23-aprel jufti, ikkala surat ham
+yorilishdan oldin: qoida **105 ga** topadi (5-may maydonining taxminan 1 %) — bu sugʻorish va nam tuproqdan
+keladigan soxta signallar darajasi. Toʻxtovsiz suv ostida qolgan ekin maydoni: 5-maydan keyin kamida 12 kun
+**1 103 ga**, kamida 24 kun **264 ga**. Cheklovlar: bazaviy surat bitta (23-aprel), shuning uchun kech sanalarda ekin
+oʻsishi va sugʻorish taʼsiri kuchliroq; faqat Sentinel-1A, 12 kunda bir marta (bu orbitada Sentinel-1B yoʻq).
+Batafsil: METHODS.md, §5e.
+
 ## Asosiy cheklovlar
 
 - Radar surati **yorilishdan 4 kun keyin** olingan: xarita eng yuqori suv bosishni emas, 5-maydagi suvni koʻrsatadi.

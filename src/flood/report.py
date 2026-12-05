@@ -30,7 +30,8 @@ DIAG_KEYS = {
 SAR_CONTEXT = f"S1A gamma0 RTC dB, pre {P.PRE_DATE} vs post {P.POST_DATE} (breach {P.BREACH_DATE})"
 EXTRA_NOTES = {
     "likely_newly_flooded_area": (
-        f"{SAR_CONTEXT}; backscatter decrease rule, Lee speckle filter, small patches removed; "
+        f"{SAR_CONTEXT}; backscatter decrease rule (frozen, tuned on the 10 dev points only: Lee 5x5; "
+        "dVV < -3 dB, post VV < -15 dB, dVH < -1 dB; patches < 20 px removed); "
         "permanent_water_mask == 1 excluded (no reservoir drawdown); inside pilot_boundary, EPSG:32642; "
         "extent 4 days after breach, not necessarily the peak"
     ),
@@ -44,6 +45,9 @@ EXTRA_NOTES = {
     "potentially_exposed_all_roads": (
         "indicative: OSM geometry postdates May 2020; length clipped to the new-flood extent in EPSG:32642; "
         "includes service/track/path/footway/construction (see exposed_roads_by_class.csv)"
+    ),
+    "diag_uncertain_cases": (
+        "exactly the 8 points with suggested_label == uncertain, whatever the map says"
     ),
 }
 DIAG_NOTE = (
@@ -70,7 +74,8 @@ def write_summary(metrics: dict, diag_counts: dict) -> None:
             notes.append(f"{note}. {EXTRA_NOTES[m]}" if note else EXTRA_NOTES[m])
         elif m in DIAG_KEYS:
             values.append(_fmt(diag_counts.get(DIAG_KEYS[m]), unit))
-            notes.append(f"{note}. {DIAG_NOTE}" if note else DIAG_NOTE)
+            extra = f"{EXTRA_NOTES[m]}; {DIAG_NOTE}" if m in EXTRA_NOTES else DIAG_NOTE
+            notes.append(f"{note}. {extra}" if note else extra)
         else:
             values.append(row["value"])
             notes.append(note)
