@@ -1,0 +1,5 @@
+date,days_after_breach,flooded_ha,flooded_cropland_ha,still_flooded_share_of_5may,notes,role,baseline_date,platform,outside_5may_footprint_ha,aoi_valid_pct,item_id
+2020-04-23,-8,105.01,48.99,0.0,"CONTROL: same rule, 2020-04-11 -> 2020-04-23, both BEFORE the breach (12-day gap): false-alarm floor from irrigation / wet soil / crop change",control,2020-04-11,SENTINEL-1A,104.56,100.0,S1A_IW_GRDH_1SDV_20200423T012955_20200423T013020_032248_03BAF3_rtc
+2020-05-05,4,10230.3,5306.99,1.0,pack 02_sar post image (= outputs/flood_mask.tif); identical to flood_mask.tif,post-breach,2020-04-23,SENTINEL-1A,0.0,100.0,S1A_IW_GRDH_1SDV_20200505T012956_20200505T013021_032423_03C11E_rtc
+2020-05-17,16,2543.24,1279.33,0.2215,"downloaded sentinel-1-rtc, vs pack baseline 2020-04-23 (24-day gap)",post-breach,2020-04-23,SENTINEL-1A,276.86,100.0,S1A_IW_GRDH_1SDV_20200517T012956_20200517T013021_032598_03C688_rtc
+2020-05-29,28,1127.76,635.88,0.0743,"downloaded sentinel-1-rtc, vs pack baseline 2020-04-23 (36-day gap)",post-breach,2020-04-23,SENTINEL-1A,367.67,100.0,S1A_IW_GRDH_1SDV_20200529T012957_20200529T013022_032773_03CBD1_rtc
