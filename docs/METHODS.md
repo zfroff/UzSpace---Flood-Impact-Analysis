@@ -82,7 +82,7 @@ Exposure (`src/flood/exposure.py`):
   add up to exactly the pixel total.
 - **Cropland:** pixels where the flood mask = 1 and `cropland_mask_2020 == 1`, written to `exposed_cropland.tif`.
 - **Roads:** OSM geometry **clipped** to the flood polygons, so only the length under water counts. Counting every
-  segment that merely touches the flood would give 202 km for all roads instead of 76 km, so clipping matters a
+  segment that merely touches the flood would give about 201 km for all roads instead of 76 km, so clipping matters a
   lot. Drivable means `is_drivable == True`. Track, service, path, footway and construction are not drivable.
   Totals and a per-`highway` table are in `exposed_roads_by_class.csv`. Road totals are labelled
   **indicative** because the OSM network postdates May 2020.
@@ -98,7 +98,7 @@ histograms, and the dev points check that the choice behaves sensibly.
 
 **Lee 5 × 5 speckle filter.** Without a filter the same rule finds 25,597 patches, mostly single-pixel speckle, and
 misses DEV-01: its raw change is −2.3 dB, −3.3 dB after filtering. With Lee 5 × 5 the area barely moves (10,619 vs
-10,572 ha), which shows the filter removes noise, not flooding.
+10,572 ha, VV rule only and before the patch filter), which shows the filter removes noise, not flooding.
 
 - Lee 7 × 7 gives nearly the same result but blurs field edges over 70 m.
 - A 5 × 5 median filter adds about 320 ha by spreading dark pixels into field borders.
@@ -129,13 +129,14 @@ fields.
 - Among VV-flagged pixels the median ΔVH is −5.0 dB, and only 0.7 % brightened.
 - The weak cross-pol response is concentrated in small patches: median ΔVH −3.35 dB below 10 ha, against −5.2 dB
   for larger patches.
-- Requiring a 1 dB VH drop removes 291 ha (2.8 %), 183 ha of it on cropland. No dev point changes, since all flooded
-  dev points have ΔVH of −4.1 to −6.5 dB.
-- Stricter values remove real flood fast (−2 dB: −5.4 %; −3 dB: −18 %).
+- Requiring a 1 dB VH drop removes 291 ha (2.8 %), 183 ha of it on cropland. No dev point changes, since the four mapped
+  flooded dev points have ΔVH of −4.1 to −6.5 dB.
+- Stricter values remove real flood fast (−2 dB: −5.4 %; −3 dB: −16 %, against the final 10,230 ha).
 
 It is a consistency check. Without field data we cannot prove that the removed pixels were wet soil.
 
-**Minimum patch of 20 px (0.2 ha).** Patch count falls fast up to about 20 px (3,016 → 956) and slowly after, while
+**Minimum patch of 20 px (0.2 ha).** Patch count falls fast up to about 20 px (3,016 → 956 with the VV rule alone; 921 in the final
+mask) and slowly after, while
 area falls almost linearly. 0.2 ha is two Lee windows across and well below a typical irrigated field (1–5 ha).
 Anything from 10 to 50 px changes the total by only +0.4 % / −1.0 %.
 
@@ -200,7 +201,7 @@ The reference is optical, from one day earlier, and the points are stratified, n
 - **Missed: VAL-06 and VAL-07** (MNDWI 0.36 and 0.19, ΔVV +1.1 and +0.1 dB). The optical water signal is weak too.
   These are probably saturated soil or thin films that showed on 4 May but had drained or soaked in by 5 May.
 - **Missed: VAL-13** (ΔVV −1.5 dB, ΔVH −3.1 dB, post −12.7 dB). Partly dark, probably a flood edge or water under
-  vegetation, below both thresholds.
+  vegetation. It fails both VV thresholds (its VH drop alone would pass).
 - **No false positives, but one near miss: VAL-20** (cropland). VV dropped 5.1 dB but stayed at −12.7 dB, not dark
   enough for open water. This is the wet-irrigated-soil case the brief warns about, and the water threshold
   rejected it.

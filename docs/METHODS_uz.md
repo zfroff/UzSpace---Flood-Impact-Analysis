@@ -34,6 +34,7 @@ tashlaydi va birorta dev nuqtani oʻzgartirmaydi. Filtrsiz 25 597 ta dogʻ hosil
 | Xavf ostidagi ekin maydonlari | **5 307 ga** (suv bosgan hududning 52 %) |
 | Suv ostidagi avtomobil yoʻllari | **32,3 km** (taxminiy) |
 | Barcha yoʻllar, dala yoʻllari bilan | **75,8 km** (taxminiy) |
+| Suv bosgan hududdagi aholi (GHSL / WorldPop) | **512 / 1 715** kishi (taxminiy, quyi baho) |
 | Ustuvor joylar | **15** |
 
 Asosiy suv massivi (7 445 ga, 73 %) shimoli-sharqdagi tekislikda joylashgan. A373a trassasi (Toshkent–Jizzax, taxminan
@@ -46,7 +47,9 @@ Asosiy suv massivi (7 445 ga, 73 %) shimoli-sharqdagi tekislikda joylashgan. A37
 **36 ta nuqta — bu tanlab tekshirish, butun hudud boʻyicha aniqlik emas.** Shuning uchun butun xaritani Sentinel-2
 bilan solishtirdik: radar aniqlagan suvning **94 %** i yangi suv sifatida tasdiqlanadi, IoU **0,64** (asosiy massivda
 **0,85**). Asosiy massivdan tashqarida radar sayoz suvning bir qismini koʻrmaydi, shuning uchun yakuniy raqamlar
-haqiqiydan kamroq boʻlishi ehtimoli yuqori.
+haqiqiydan kamroq boʻlishi ehtimoli yuqori. Copernicus EMS Global Flood Monitoring (GFM) xaritasi bilan (5-maydagi
+oʻsha Sentinel-1A oʻtishi) solishtirganda: GFM suv bosgan hududining **94 %** ini biz ham aniqlaymiz, IoU **0,67**.
+Ikkala solishtirish ham chegaraviy qiymatlar qotirilgandan keyin bajarilgan va sozlashga taʼsir qilmagan.
 
 ## Asosiy cheklovlar
 
@@ -60,7 +63,9 @@ haqiqiydan kamroq boʻlishi ehtimoli yuqori.
 ## Maʼlumot manbalari
 
 Oʻzgartirilgan Copernicus Sentinel-1 va Sentinel-2 maʼlumotlari (2020); ESA WorldCover 2020 (CC BY 4.0);
-JRC Global Surface Water (Pekel va boshq., 2016); © OpenStreetMap ishtirokchilari (ODbL).
+JRC Global Surface Water (Pekel va boshq., 2016); © OpenStreetMap ishtirokchilari (ODbL); Copernicus EMS Global Flood
+Monitoring (Copernicus Emergency Management Service maʼlumotlari, 2020); JRC GHSL R2023A © European Union (CC BY 4.0);
+WorldPop 2020 (CC BY 4.0); Copernicus DEM GLO-30.
 
 ## Sunʼiy intellektdan foydalanish
 
