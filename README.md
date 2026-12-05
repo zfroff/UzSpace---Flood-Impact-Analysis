@@ -262,8 +262,21 @@ On the 28 labelled points: precision 1.00, recall 0.71, F1 0.83. These are a dia
 - 95 % of flooded pixels are on slopes ≤ 1.65°, and only 0.87 % on slopes > 5°.
 - 0 ha of the flood is more than 10 m above the local flood water level.
 
-**Flood recession.**
-> **[NOTE for team, remove before submission]** `src/flood/recession.py` (Sentinel-1 time series after 5 May, report-only) is documented as METHODS §5e on `feature/core-analysis`. That section and `outputs/flood_recession.csv` are not on this branch yet. After merging, replace this note with one line: "How long the water stayed: see [docs/METHODS.md §5e](docs/METHODS.md)", plus its headline number.
+**Flood recession: how long the water stayed** ([`outputs/flood_recession.csv`](outputs/flood_recession.csv), [`outputs/flood_duration.tif`](outputs/flood_duration.tif), METHODS §5e). Report-only. We ran the same frozen rule on later Sentinel-1A passes of the same orbit (12-day repeat), always against the 23 April baseline.
+
+| Pass | Days after breach | Flagged (ha) | Cropland (ha) | Share of the 5 May flood still flagged |
+|---|---:|---:|---:|---:|
+| Control: 11 → 23 Apr, both before the breach | – | 105 | 49 | – |
+| 5 May | 4 | 10,230 | 5,307 | 100 % |
+| 17 May | 16 | 2,543 | 1,279 | 22.1 % |
+| 29 May | 28 | 1,128 | 636 | 7.4 % |
+
+- The control pair flags 105 ha (about 1 % of the 5 May area). This is the false-alarm floor from irrigation and wet soil.
+- 1,103 ha of cropland stayed flagged on every pass up to 17 May, and 264 ha up to 29 May (12+ and 24+ days after 5 May).
+- Later dates share the 23 April baseline, so crop growth and irrigation timing affect them more. On 29 May, 368 ha are flagged outside the 5 May footprint, more likely irrigation than flood water.
+- The downloaded 23 April and 5 May images match the pack exactly, and the rule reproduces `outputs/flood_mask.tif` with 0 pixels different.
+
+![Flood recession](notebooks/figures/07_recession.png)
 
 ## Data, dates and coverage gaps
 
