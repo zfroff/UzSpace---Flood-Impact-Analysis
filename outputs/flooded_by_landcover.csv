@@ -1,9 +1,9 @@
 worldcover_class,class_name,flooded_ha,class_total_ha_in_aoi,share_flooded_pct
-40,Cropland,5489.7,64186.79,8.55
-60,Bare/sparse vegetation,3589.25,15670.45,22.9
-30,Grassland,1380.37,2948.59,46.81
-50,Built-up,42.98,2327.2,1.85
-90,Herbaceous wetland,16.8,29.28,57.38
-10,Tree cover,2.1,173.42,1.21
+40,Cropland,5306.99,64186.79,8.27
+60,Bare/sparse vegetation,3500.72,15670.45,22.34
+30,Grassland,1362.26,2948.59,46.2
+50,Built-up,41.93,2327.2,1.8
+90,Herbaceous wetland,16.34,29.28,55.81
+10,Tree cover,2.06,173.42,1.19
 20,Shrubland,0.0,6.89,0.0
 80,Permanent water bodies,0.0,2269.92,0.0

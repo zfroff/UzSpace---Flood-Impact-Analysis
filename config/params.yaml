@@ -1,5 +1,5 @@
 # Detection parameters. Owner: Dev A (feature/core-analysis).
-# Starting values only. Tune them on the 10 dev points (05_validation/dev_examples.gpkg)
+# Final values (see docs/METHODS.md). Tuned on the 10 dev points (05_validation/dev_examples.gpkg)
 # and NEVER on the 36 validation points. Write down why each final value was chosen
 # in docs/METHODS.md.
 
@@ -12,8 +12,8 @@ change_detection:
   # so reservoir drawdown (backscatter increase) is not counted.
   vv_diff_max_db: -3.0     # post_vv - pre_vv must be below this
   post_vv_max_db: -15.0    # post_vv must also look like open water
-  use_vh: false            # extra VH condition against wet-soil false positives
-  vh_diff_max_db: -3.0
+  use_vh: true             # VH must also drop: both polarisations darken over open water
+  vh_diff_max_db: -1.0     # removes ~291 ha (2.8%), mostly small cropland patches; no dev point changes
 
 permanent_water:
   exclude_mask: true       # exclude permanent_water_mask.tif == 1
