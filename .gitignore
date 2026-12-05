@@ -13,3 +13,7 @@ __pycache__/
 
 # Generated map previews for the web app
 app/cache/
+
+# SSH keys and certificates
+*.pem
+*.key
