@@ -18,13 +18,15 @@ figures are in `notebooks/figures/`.
 | Potentially exposed drivable roads | **32.3 km** | indicative: the OSM data postdates 2020 |
 | Potentially exposed roads, all classes | **75.8 km** | indicative; 39.0 km of it is `track` |
 | Built-up land inside the flood (bonus) | 41.9 ha | WorldCover class 50 |
+| Confidence range (§7) | 5,085 ha high confidence · 10,230 headline · 11,827 incl. "possible" | cropland 2,718 / 5,307 / 6,229 ha |
 | Validation sample (36 points) | 10 detected · 0 false positive · 4 missed · 14 correct non-flood · 8 uncertain | a sample check, not area-wide accuracy |
+| Area-wide agreement with Sentinel-2 (§5b) | 94 % of SAR flood is also new water in S2; IoU 0.64 (0.85 in the main flood body) | over the 86 % of the AOI clear on both S2 dates |
 
 One connected body of **7,654 ha (73 %)** covers the outflow plain in the north-east of the AOI. The rest is about
 900 smaller patches, mostly single fields, scattered towards the south-west.
 
 Major roads under water: trunk **A373a** (Tashkent–Jizzakh road, about 1.9 km including the carriageway pair),
-secondary **D045** (about 1.1 km), secondary KZ13-02 (0.1 km) and primary D034b (< 0.01 km). Most of the rest is
+secondary **D045** (about 1.0 km), secondary KZ13-02 (0.1 km) and primary D034b (< 0.01 km). Most of the rest is
 unclassified farm roads and tracks.
 
 ## 2. Data
@@ -50,8 +52,8 @@ All areas and lengths are computed in **EPSG:32642 (UTM 42N)** on the pack's 10 
 - **4 days between breach and radar.** The dam failed on 1 May 2020 and the post-event pass is 5 May. The map
   shows water still standing on 5 May, **not the peak extent**. Areas that flooded and drained before 5 May are
   missed.
-- **1 day between the optical reference and the radar.** The validation reference is Sentinel-2 on 4 May, the
-  radar is 5 May. Water can spread, drain or soak in over a day, so some disagreements are timing, not method
+- **1 day between the optical reference and the radar.** The validation reference is Sentinel-2 on 4 May
+  (06:16 UTC, 11:16 local), the radar is 5 May (01:30 UTC, 06:30 local), about 19 hours later. Water can spread, drain or soak in over a day, so some disagreements are timing, not method
   error.
 - **12 days between the two radar images** (23 April vs 5 May). Crops grew and irrigation started in that window,
   which is why only decreases count (§3).
@@ -211,6 +213,57 @@ All four misses follow one pattern: water hidden by vegetation, or water too sha
 darkening to show. That is a known limit of single-pair C-band change detection, and it means the area is more
 likely an **under**estimate than an overestimate.
 
+## 5b. Area-wide cross-check with Sentinel-2 (report only)
+
+36 points cannot measure area-wide accuracy, so `src/flood/s2_crosscheck.py` compares the whole SAR map with
+Sentinel-2. It uses L2A MNDWI new water: MNDWI > 0 on 4 May and ≤ 0 on 19 April, permanent water excluded, and
+patches under 20 px removed.
+
+- **Images:** tile 42TVK, relative orbit R034, the same scenes that labelled the validation points. Read from
+  Microsoft Planetary Computer and resampled to our 10 m grid.
+- **Comparison area:** pixels that the S2 scene classification marks clear on **both** dates. That is 75,338 ha,
+  86 % of the AOI.
+- **Not used for tuning:** the thresholds were frozen before this was computed, and none was changed afterwards.
+
+| Region | S2 new water (ha) | SAR flood (ha) | IoU | S2 water also mapped by SAR | SAR flood confirmed by S2 |
+|---|---:|---:|---:|---:|---:|
+| Whole clear AOI | 11,784 | 8,386 | **0.64** | 67 % | **94 %** |
+| Cropland | 6,174 | 4,286 | 0.60 | 63 % | 91 % |
+| Other land | 5,610 | 4,099 | 0.69 | 70 % | 96 % |
+| Main flood body (+500 m) | 7,586 | 6,595 | **0.85** | 86 % | 99 % |
+| Rest of the AOI | 4,199 | 1,791 | 0.29 | 32 % | 76 % |
+
+MNDWI thresholds of 0.1 and 0.2 give IoU 0.66 and 0.67, and the share of SAR flood confirmed stays about 94 %.
+
+**How to read it:**
+
+- **The SAR map is reliable where it says "flood".** 94 % of it is also new water optically. In the main body the
+  two independent sensors nearly coincide (IoU 0.85).
+- **SAR flood that S2 does not confirm (519 ha, 72 % on cropland) is not random noise.**
+  - On 4 May its S2 MNDWI is just below zero (median −0.10) and has risen since April (+0.12).
+  - Its radar values look like water: VV −17.4 dB, a 7.2 dB drop.
+  - So it is most likely saturated soil, mixed pixels at flood edges, or water that arrived in the 19 hours between
+    the S2 and S1 passes.
+- **SAR misses about a third of the S2 new water (3,917 ha), mostly outside the main body.**
+  - It lies along the two NW–SE canal corridors and the eastern edge; 52 % of it is within 50 m of the SAR flood
+    edge.
+  - Radar barely changed there (median ΔVV −0.7 dB). That fits shallow water among standing crops (double bounce),
+    water that drained in those 19 hours, and possibly irrigation water already present: S2's "before" image is
+    4 days earlier than S1's.
+  - This agrees with the four missed validation points, and it means **our totals outside the main body are
+    conservative**.
+- **18 % of the SAR flood (1,844 ha) could not be checked.** It was under cloud on 4 May, or classed by S2 as
+    "dark/shadow" (about 310 ha, probably dark, muddy floodwater).
+
+**Caveats:**
+
+- It is the same optical source that labelled the validation points, so it is a consistency check, not ground
+  truth.
+- MNDWI is effectively 20 m (band B11).
+- It cannot see water under a canopy, and it sometimes flags wet soil.
+
+Figure: `notebooks/figures/05_s2_crosscheck.png`.
+
 ## 6. Uncertainty and limitations
 
 - **Missed flooding under vegetation and near buildings.** Double bounce between the water and stems or walls
@@ -230,6 +283,31 @@ likely an **under**estimate than an overestimate.
 - **Exposure is not damage.** Pixels in the footprint are *potentially* exposed.
 
 ## 7. Extra checks (bonus)
+
+**Confidence layer** (`src/flood/confidence.py`, `outputs/flood_confidence.tif`, `outputs/flood_area_range.csv`,
+figure `06_confidence_map.png`). Alongside the yes/no mask we publish three levels:
+
+- **High confidence:** in the final mask and also passing stricter physical cut-offs:
+  - ΔVV < −5 dB, i.e. power fell to about a third;
+  - post VV < −17 dB, about the median of permanent water after filtering;
+  - ΔVH < −3 dB.
+
+  These pixels are as dark as open reservoir water in both polarisations.
+- **Likely:** the rest of the final mask.
+- **Possible:** pixels that fail the final rule but pass it loosened by one step on each threshold (ΔVV < −2,
+  post VV < −14, ΔVH < 0 dB, same 0.2 ha minimum). These may be wet soil, shallow water or flood edges.
+
+| Estimate | Flooded (ha) | Cropland (ha) |
+|---|---:|---:|
+| Conservative (high only) | 5,085 | 2,718 |
+| **Headline (final mask)** | **10,230** | **5,307** |
+| Liberal (+ possible) | 11,827 | 6,229 |
+
+Report-only, computed after the thresholds were frozen:
+
+- 4 of the 10 detected validation floods are "high", and 6 are "likely".
+- None of the 14 non-flooded points reaches even "possible".
+- The 4 missed floods also fail the loosened rule, so they are not borderline cases.
 
 **Flooded area by land cover** (`outputs/flooded_by_landcover.csv`):
 
@@ -264,6 +342,23 @@ map is physically plausible, not applied.
   5 dB.
 
 ## 8. Reproducibility
+
+- **Automatic check.** The pipeline ends with `src/flood/check_outputs.py`, which runs 19 checks recomputed
+  directly from the files:
+  - template columns, metric order and units;
+  - area = flood pixels × 0.01 ha, and cropland and road totals consistent across the summary, the CSV, the GPKG
+    and the TIF;
+  - roads clipped (0 m outside the flood);
+  - 36 validation rows with uncertain = 8, and `model_output` re-sampled from the mask;
+  - priority points inside the AOI in EPSG:4326;
+  - 0 flood pixels on permanent water or outside the AOI;
+  - every flood pixel a backscatter decrease.
+
+  Run it alone with `python -m src.flood.check_outputs`. It exits 1 on any failure.
+- **Notebooks.** `notebooks/01_explore.ipynb` covers the data checks and the before/after SAR images, and
+  `notebooks/02_flood_pipeline_walkthrough.ipynb` reruns the pipeline and lets you inspect the evidence, with maps
+  and tables. Both are committed with their outputs.
+- **Clean clone.** A fresh clone of `dev` rebuilt byte-identical CSV outputs.
 
 - Python 3.11. Dependencies are in `requirements.txt`.
 - Unzip the data pack into `data/uzspace_ch1_sardoba_flood_pack/`, or set `FLOOD_DATA_DIR`.
