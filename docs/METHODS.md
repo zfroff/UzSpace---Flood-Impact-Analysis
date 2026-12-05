@@ -264,6 +264,63 @@ MNDWI thresholds of 0.1 and 0.2 give IoU 0.66 and 0.67, and the share of SAR flo
 
 Figure: `notebooks/figures/05_s2_crosscheck.png`.
 
+## 5c. Benchmark against Copernicus EMS Global Flood Monitoring (report only)
+
+No official vector flood map exists for the Sardoba breach. We found no UNOSAT product, and no activation of
+Copernicus EMS Rapid Mapping, Sentinel Asia or the International Charter. The only UN-affiliated analysis (CSSTEAP)
+consists of non-georeferenced MODIS and Landsat pictures.
+
+So `src/flood/benchmark.py` compares our mask with the **Copernicus EMS Global Flood Monitoring (GFM v3.1)** ensemble
+flood extent:
+
+- **Image:** the **same Sentinel-1A pass** (5 May 2020, 01:29 UTC), at 20 m.
+- **Preparation:** resampled with nearest neighbour to our 10 m grid, with permanent water removed as in our map.
+- **What it tests:** our algorithm, not the imagery.
+
+| Region | Ours (ha) | GFM (ha) | IoU | GFM flood we also map | Our flood inside GFM |
+|---|---:|---:|---:|---:|---:|
+| Whole AOI | 10,230 | 7,611 | **0.67** | **94 %** | 70 % |
+| Main NE body (+500 m) | 7,754 | 6,964 | 0.81 | 95 % | 85 % |
+| Rest | 2,476 | 647 | 0.22 | 86 % | 22 % |
+
+**Findings:**
+
+- 99 % of GFM flood lies within 20 m of ours.
+- GFM also maps 83 % of our high-confidence pixels, 57 % of "likely" and 19 % of "possible".
+- Our extra ~3,070 ha are mostly scattered field-scale patches with low GFM flood likelihood. That is consistent
+  with our "likely" class rather than "high", and with the wet-soil caveat.
+
+Not used to choose any threshold. Figure: `notebooks/figures/09_benchmark.png`.
+
+GFM attribution: generated using Copernicus Emergency Management Service information 2020; contains modified
+Copernicus Sentinel data 2020.
+
+## 5d. People and buildings (indicative, bonus)
+
+`src/flood/people.py` estimates potentially exposed population from **JRC GHSL GHS-POP R2023A 2020** (3 arcsec,
+© European Union, CC BY 4.0), cross-checked with WorldPop 2020 (constrained).
+
+- **Moving the grid:** population is resampled to the 10 m grid without changing totals (density × pixel area). The
+  AOI total of 56,657 is within 0.2 % of the source.
+- **Buildings:** Microsoft ML building footprints have no coverage here, so building counts use OpenStreetMap
+  (ODbL, current extract).
+
+| Extent | Population, GHSL | Population, WorldPop | OSM buildings touching the flood |
+|---|---:|---:|---:|
+| Conservative (high) | 184 | 608 | 14 |
+| **Headline** | **512** | **1,715** | **32** |
+| Liberal (+ possible) | 718 | 2,266 | 54 |
+
+Within 100 m of the headline flood edge: about 2,900 (GHSL) to 5,000 (WorldPop) people. Most of the flood is on
+fields, so the people numbers are small.
+
+**Caveats:**
+
+- They are **lower bounds**: radar under-detects water among buildings (double bounce), and OSM building mapping is
+  incomplete (157 ha of OSM footprints against 846 ha of GHSL built-up surface).
+- The 3× gap between GHSL and WorldPop shows how rough small-area modelled population is.
+- All of it means *potentially exposed*, not affected.
+
 ## 6. Uncertainty and limitations
 
 - **Missed flooding under vegetation and near buildings.** Double bounce between the water and stems or walls
@@ -377,6 +434,8 @@ map is physically plausible, not applied.
 - **ESA WorldCover 2020** © ESA, CC BY 4.0.
 - **JRC Global Surface Water**: Pekel et al. (2016), *Nature* 540, 418–422.
 - **OpenStreetMap** © OpenStreetMap contributors, ODbL.
+- **Copernicus EMS Global Flood Monitoring**: generated using Copernicus Emergency Management Service information 2020.
+- **JRC GHSL** GHS-POP / GHS-BUILT-S R2023A © European Union, CC BY 4.0; **WorldPop** 2020 (CC BY 4.0).
 - **Copernicus DEM GLO-30** © DLR/Airbus, provided under COPERNICUS by the European Union and ESA.
 
 ## 10. AI-use disclosure
