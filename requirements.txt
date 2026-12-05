@@ -23,3 +23,5 @@ nbclient>=0.10
 ipykernel>=6.29
 pystac-client>=0.8
 planetary-computer>=1.0
+imageio>=2.34
+pytest>=8.0
