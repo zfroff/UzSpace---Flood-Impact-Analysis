@@ -14,10 +14,10 @@ import geopandas as gpd
 import streamlit as st
 
 STATUS_COLORS = {
-    "safe": "#2ca02c",
-    "near_flood": "#ff7f0e",
-    "flooded": "#d62728",
-    "outside_area": "#8c8c8c",
+    "safe": "#34d399",
+    "near_flood": "#fb923c",
+    "flooded": "#f87171",
+    "outside_area": "#94a3b8",
 }
 STATUS_LABELS = {
     "safe": "Safe (outside flood, 500 m+ from water)",
@@ -25,7 +25,8 @@ STATUS_LABELS = {
     "flooded": "Inside mapped flood",
     "outside_area": "Outside pilot area (not assessed)",
 }
-ROUTE_COLOR = "#6a00f4"
+ROUTE_COLOR = "#fde047"  # bright yellow: stands out on imagery and on the cyan / violet flood layers
+ROUTE_CASING = "#0a1628"
 # Beyond this straight-line distance to the road network a route is not meaningful
 # (typically a point far outside the pilot area, where roads were not loaded).
 MAX_TO_ROAD_M = 5000
@@ -116,7 +117,7 @@ def query_layer(lat: float, lon: float, result: dict | None) -> folium.FeatureGr
             folium.PolyLine([line[-1], dest], color=ROUTE_COLOR, weight=3,
                             dash_array="6 8", opacity=0.9).add_to(group)
         if len(line) >= 2:
-            folium.PolyLine(line, color="white", weight=10, opacity=0.9).add_to(group)
+            folium.PolyLine(line, color=ROUTE_CASING, weight=10, opacity=0.85).add_to(group)
             folium.PolyLine(line, color=ROUTE_COLOR, weight=6, opacity=1.0,
                             tooltip=f"Route by road: {route['road_km']:.2f} km (indicative)").add_to(group)
         name = html.escape(place["name"])
@@ -143,12 +144,67 @@ def query_layer(lat: float, lon: float, result: dict | None) -> folium.FeatureGr
 # ---------- result panel ----------
 
 def render_legend() -> None:
-    chips = " ".join(
-        f"<span style='display:inline-block;width:10px;height:10px;border-radius:50%;"
-        f"background:{c};border:1px solid #222;margin:0 4px 0 8px'></span>{STATUS_LABELS[s]}"
+    chips = "".join(
+        f"<span><i style='background:{c}'></i>{STATUS_LABELS[s]}</span>"
         for s, c in STATUS_COLORS.items()
     )
-    st.markdown(f"<div style='font-size:0.8rem'>Safe places: {chips}</div>", unsafe_allow_html=True)
+    route = (f"<span><i style='background:{ROUTE_COLOR};border-radius:2px;width:16px;height:4px;"
+             f"vertical-align:2px'></i>Indicative route</span>")
+    st.markdown(f"<div class='legend-row'><b style='color:#fff'>Safe places</b>{chips}{route}</div>",
+                unsafe_allow_html=True)
+
+
+def render_result_card(lat: float, lon: float, result: dict | None, error: str | None = None) -> None:
+    """Safety result (status, nearest safe place, route) as one styled card."""
+    if error:
+        st.error(f"Could not check this point: {error}")
+        return
+    if result is None:
+        st.info("The safe-place index is not available, so no route can be suggested.")
+        return
+    if not result["in_area"]:
+        status = '<span class="chip out">Outside pilot area · flooding not assessed</span>'
+    elif result["in_flood"]:
+        status = '<span class="chip flood">● Inside mapped flood</span>'
+    else:
+        status = '<span class="chip dry">Outside mapped flood</span>'
+    cells = []
+    if result["in_area"]:
+        dist = 0.0 if result["in_flood"] else result["distance_to_flood_m"]
+        cells.append(("Distance to mapped flood water", fmt_distance(dist),
+                      "straight line to the nearest flood patch of 1 ha or more"))
+    route = usable_route(result)
+    raw_route = result.get("route")
+    body = ""
+    if raw_route and not route:
+        body = (f"<div class='muted small'>This point is {fmt_distance(raw_route['to_road_m'])} from the road "
+                "network used for routing (roads are loaded for the pilot area only), so no route is "
+                "suggested.</div>")
+    elif route:
+        place = route["place"]
+        name = html.escape(place["name"])
+        kind = html.escape(place["kind"].replace("_", " ").title())
+        cells.append(("Route by road", f"{route['road_km']:.1f} km", "indicative, avoids roads in the mapped flood"))
+        cells.append(("To the nearest dry road", fmt_distance(route["to_road_m"]), "straight line"))
+        body = (f"<div style='margin-bottom:.7rem'><span class='muted small'>Nearest safe place</span><br>"
+                f"<span class='headline'>{name}</span> <span class='muted small'>· {kind}, "
+                f"{fmt_distance(place['distance_to_flood_m'])} from mapped flood water</span></div>")
+    elif result["in_area"]:
+        body = "<div class='muted small'>No dry-road route to a safe place was found from this point.</div>"
+    grid = "".join(
+        f"<div><div class='muted small'>{html.escape(k)}</div><div class='big'>{html.escape(v)}</div>"
+        f"<div class='muted' style='font-size:.72rem'>{html.escape(n)}</div></div>"
+        for k, v, n in cells
+    )
+    prov = ("<div class='muted small' style='margin-top:.6rem'>Based on the provisional flood mask; "
+            "final analysis pending.</div>" if result.get("provisional_mask") else "")
+    st.markdown(
+        "<div class='card'><h4>Nearest safe place</h4>"
+        f"<div style='margin-bottom:.8rem'>{status}</div>{body}"
+        f"<div style='display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:.8rem'>{grid}</div>"
+        f"{prov}<div class='muted' style='font-size:.74rem;margin-top:.7rem'>{html.escape(ROUTE_NOTE)}</div></div>",
+        unsafe_allow_html=True,
+    )
 
 
 def render_result(lat: float, lon: float, result: dict | None, error: str | None = None) -> None:

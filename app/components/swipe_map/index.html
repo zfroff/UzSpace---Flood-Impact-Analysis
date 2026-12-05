@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Swipe compare</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+  :root {
+    --navy: #0a1628; --navy-2: #10223f; --line: rgba(255,255,255,.14);
+    --text: #f5f8ff; --muted: #9fb3cf; --accent: #38bdf8;
+  }
+  html, body { margin: 0; height: 100%; background: transparent; overflow: hidden;
+    font-family: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--text); }
+  #wrap { position: relative; width: 100%; height: 100%; border-radius: 14px; overflow: hidden;
+    border: 1px solid var(--line); background: var(--navy); box-sizing: border-box;
+    -webkit-user-select: none; user-select: none; }
+  #map { position: absolute; inset: 0; background: var(--navy); cursor: crosshair; }
+  .leaflet-container { font-family: inherit; background: var(--navy); }
+  .leaflet-grab { cursor: crosshair; }
+  .leaflet-dragging .leaflet-grab { cursor: grabbing; }
+
+  /* divider */
+  #divider { position: absolute; top: 0; bottom: 0; left: 50%; width: 36px; margin-left: -18px;
+    z-index: 1000; cursor: ew-resize; touch-action: none; }
+  #divider .bar { position: absolute; top: 0; bottom: 0; left: 17px; width: 2px; background: #fff;
+    box-shadow: 0 0 0 1px rgba(10,22,40,.35), 0 0 14px rgba(56,189,248,.55); }
+  #divider .knob { position: absolute; top: 72%; left: 50%; width: 42px; height: 42px; margin: -21px 0 0 -21px;
+    border-radius: 50%; background: #fff; color: var(--navy); border: 0; padding: 0; cursor: ew-resize;
+    display: flex; align-items: center; justify-content: center; gap: 3px;
+    box-shadow: 0 6px 22px rgba(0,0,0,.45), 0 0 0 4px rgba(56,189,248,.35); outline: none;
+    transition: transform .12s ease, box-shadow .12s ease; }
+  #divider .knob:focus-visible { box-shadow: 0 6px 22px rgba(0,0,0,.45), 0 0 0 4px var(--accent); }
+  #divider.dragging .knob, #divider .knob:hover { transform: scale(1.08); }
+  #divider .knob svg { width: 9px; height: 14px; }
+
+  /* labels */
+  .tag { position: absolute; top: 12px; z-index: 1001; max-width: calc(50% - 40px); pointer-events: none;
+    background: rgba(10,22,40,.84); border: 1px solid var(--line); border-radius: 10px;
+    padding: 8px 12px 9px; backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+    box-shadow: 0 8px 24px rgba(0,0,0,.35); }
+  .tag.left { left: 12px; } .tag.right { right: 12px; text-align: right; }
+  .tag .side { font: 500 10px/1 "IBM Plex Mono", ui-monospace, monospace; letter-spacing: .14em;
+    text-transform: uppercase; color: var(--accent); }
+  .tag .title { font-weight: 600; font-size: 15px; line-height: 1.25; margin-top: 5px; color: #fff; }
+  .tag .sub { font-size: 12px; line-height: 1.3; color: var(--muted); margin-top: 2px; }
+  .tag .loading { display: none; font-size: 11px; color: var(--accent); margin-top: 4px; }
+  .tag.busy .loading { display: block; }
+
+  /* legends */
+  .legend { position: absolute; bottom: 34px; z-index: 1001; pointer-events: none; max-width: calc(50% - 40px);
+    background: rgba(10,22,40,.84); border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px;
+    backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); font-size: 11.5px; color: var(--muted); }
+  .legend:empty { display: none; }
+  .legend.left { left: 12px; } .legend.right { right: 12px; }
+  .legend .ramp { width: 170px; height: 8px; border-radius: 4px; border: 1px solid rgba(255,255,255,.2); }
+  .legend .ends { display: flex; justify-content: space-between; font-family: "IBM Plex Mono", monospace;
+    font-size: 10.5px; color: #dbe6f6; margin-top: 3px; }
+  .legend .note { margin-top: 3px; }
+  .legend .sw { display: flex; align-items: center; gap: 6px; line-height: 1.55; }
+  .legend .sw i { width: 11px; height: 11px; border-radius: 3px; display: inline-block; flex: none;
+    border: 1px solid rgba(255,255,255,.35); }
+  .legend .grid { display: grid; grid-template-columns: repeat(2, auto); column-gap: 12px; }
+
+  /* point marker */
+  .pin { position: relative; width: 22px; height: 22px; }
+  .pin span { position: absolute; inset: 3px; border-radius: 50%; background: var(--c, #38bdf8);
+    border: 2px solid #fff; box-shadow: 0 0 0 2px rgba(10,22,40,.6); }
+  .pin::after { content: ""; position: absolute; inset: -8px; border-radius: 50%; border: 2px solid var(--c, #38bdf8);
+    animation: pulse 1.8s ease-out infinite; }
+  @keyframes pulse { 0% { transform: scale(.4); opacity: .9; } 100% { transform: scale(1.5); opacity: 0; } }
+
+  /* leaflet chrome on navy */
+  .leaflet-top { top: 92px; }
+  .leaflet-bar { border: 1px solid var(--line) !important; box-shadow: 0 6px 18px rgba(0,0,0,.35) !important; }
+  .leaflet-bar a { background: rgba(10,22,40,.9); color: #fff; border-bottom-color: var(--line); }
+  .leaflet-bar a:hover { background: var(--navy-2); color: var(--accent); }
+  .leaflet-control-attribution { background: rgba(10,22,40,.72) !important; color: var(--muted); font-size: 10px; }
+  .leaflet-control-attribution a { color: #cfe3fb; }
+  .leaflet-control-scale-line { background: rgba(10,22,40,.7); color: #fff; border-color: #fff; }
+  .fit-btn { font-size: 15px; line-height: 30px; text-align: center; cursor: pointer; }
+  .hint { position: absolute; left: 50%; bottom: 34px; transform: translateX(-50%); z-index: 1001;
+    pointer-events: none; font-size: 11.5px; color: #dbe6f6; background: rgba(10,22,40,.7);
+    border: 1px solid var(--line); border-radius: 999px; padding: 4px 12px; white-space: nowrap;
+    transition: opacity .6s ease; }
+  .err { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+    color: var(--muted); font-size: 14px; }
+</style>
+</head>
+<body>
+<div id="wrap">
+  <div id="map"></div>
+  <div id="divider" role="separator" aria-orientation="vertical" aria-label="Swipe divider">
+    <div class="bar"></div>
+    <button class="knob" type="button" aria-label="Drag to compare. Arrow keys move the divider.">
+      <svg viewBox="0 0 9 14"><path d="M8 1 2 7l6 6" fill="none" stroke="#0a1628" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <svg viewBox="0 0 9 14"><path d="m1 1 6 6-6 6" fill="none" stroke="#0a1628" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </button>
+  </div>
+  <div class="tag left" id="tagL"><div class="side">◀ Left</div><div class="title"></div><div class="sub"></div><div class="loading">Loading layer…</div></div>
+  <div class="tag right" id="tagR"><div class="side">Right ▶</div><div class="title"></div><div class="sub"></div><div class="loading">Loading layer…</div></div>
+  <div class="legend left" id="legL"></div>
+  <div class="legend right" id="legR"></div>
+  <div class="hint" id="hint">Drag the divider to compare · click the map to inspect a place</div>
+</div>
+<script>
+(function () {
+  "use strict";
+
+  // ---------- Streamlit component protocol (no build step) ----------
+  function send(type, data) {
+    window.parent.postMessage(Object.assign({ isStreamlitMessage: true, type: type }, data || {}), "*");
+  }
+  function setHeight(h) { send("streamlit:setFrameHeight", { height: h }); }
+  function setValue(v) { send("streamlit:setComponentValue", { value: v, dataType: "json" }); }
+
+  var wrap = document.getElementById("wrap");
+  var divider = document.getElementById("divider");
+  var knob = divider.querySelector(".knob");
+  var tags = { left: document.getElementById("tagL"), right: document.getElementById("tagR") };
+  var legends = { left: document.getElementById("legL"), right: document.getElementById("legR") };
+  var hint = document.getElementById("hint");
+
+  if (typeof L === "undefined") {
+    wrap.innerHTML = '<div class="err">The map library could not be loaded (no internet access?).</div>';
+    send("streamlit:componentReady", { apiVersion: 1 });
+    setHeight(200);
+    return;
+  }
+
+  var map = null, panes = {}, layers = { left: null, right: null }, specs = { left: null, right: null };
+  var base = null, baseUrl = null, aoiLayer = null, aoiKey = null, marker = null, pointKey = null;
+  var viewToken = null, opacity = 0.9, pos = 0.5, aoiBounds = null, frameHeight = 0;
+
+  function initMap() {
+    map = L.map("map", { zoomControl: false, attributionControl: true, minZoom: 8, maxZoom: 18,
+                         zoomSnap: 0.25, zoomDelta: 0.5, wheelPxPerZoomLevel: 90, preferCanvas: false });
+    map.attributionControl.setPrefix('<a href="https://leafletjs.com" target="_blank" rel="noopener">Leaflet</a>');
+    L.control.zoom({ position: "topright" }).addTo(map);
+    var Fit = L.Control.extend({
+      options: { position: "topright" },
+      onAdd: function () {
+        var div = L.DomUtil.create("div", "leaflet-bar");
+        var a = L.DomUtil.create("a", "fit-btn", div);
+        a.href = "#"; a.title = "Zoom to the pilot area"; a.innerHTML = "&#x2922;";
+        L.DomEvent.on(a, "click", function (e) { L.DomEvent.stop(e); if (aoiBounds) map.fitBounds(aoiBounds, { padding: [24, 24] }); });
+        L.DomEvent.disableClickPropagation(div);
+        return div;
+      }
+    });
+    new Fit().addTo(map);
+    L.control.scale({ position: "bottomleft", imperial: false, maxWidth: 120 }).addTo(map);
+
+    panes.left = map.createPane("swipeLeft");
+    panes.right = map.createPane("swipeRight");
+    panes.left.style.zIndex = 250;   // above the basemap tiles (200), below vectors (400)
+    panes.right.style.zIndex = 250;
+    panes.left.style.pointerEvents = "none";
+    panes.right.style.pointerEvents = "none";
+
+    map.on("move zoom zoomend resize viewreset", updateClip);
+    map.on("click", function (e) {
+      var lat = Math.round(e.latlng.lat * 1e6) / 1e6, lon = Math.round(e.latlng.lng * 1e6) / 1e6;
+      placeMarker(lat, lon, null);
+      setValue({ lat: lat, lon: lon, t: Date.now() });
+    });
+    map.setView([40.53, 68.44], 11);
+    setTimeout(function () { hint.style.opacity = "0"; }, 6000);
+  }
+
+  // ---------- clipping: each side shows only its half ----------
+  var rafPending = false;
+  function scheduleClip() {
+    if (rafPending) return;
+    rafPending = true;
+    window.requestAnimationFrame(function () { rafPending = false; updateClip(); });
+  }
+  function updateClip() {
+    if (!map) return;
+    var size = map.getSize();
+    var nw = map.containerPointToLayerPoint([0, 0]);
+    var se = map.containerPointToLayerPoint(size);
+    var x = nw.x + size.x * pos;
+    panes.left.style.clip = "rect(" + [nw.y, x, se.y, nw.x].join("px,") + "px)";
+    panes.right.style.clip = "rect(" + [nw.y, se.x, se.y, x].join("px,") + "px)";
+    divider.style.left = (size.x * pos) + "px";
+  }
+
+  // ---------- divider drag (mouse, pen and touch via pointer events) ----------
+  var dragging = false;
+  function moveTo(clientX) {
+    var r = wrap.getBoundingClientRect();
+    pos = Math.min(0.98, Math.max(0.02, (clientX - r.left) / r.width));
+    scheduleClip();
+  }
+  divider.addEventListener("pointerdown", function (e) {
+    dragging = true;
+    divider.classList.add("dragging");
+    try { divider.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
+    if (map) map.dragging.disable();
+    hint.style.opacity = "0";
+    e.preventDefault(); e.stopPropagation();
+  });
+  divider.addEventListener("pointermove", function (e) {
+    if (!dragging) return;
+    e.preventDefault(); e.stopPropagation();
+    moveTo(e.clientX);
+  });
+  function endDrag(e) {
+    if (!dragging) return;
+    dragging = false;
+    divider.classList.remove("dragging");
+    try { divider.releasePointerCapture(e.pointerId); } catch (err) { /* ignore */ }
+    if (map) map.dragging.enable();
+  }
+  divider.addEventListener("pointerup", endDrag);
+  divider.addEventListener("pointercancel", endDrag);
+  divider.addEventListener("lostpointercapture", endDrag);
+  // the divider is a sibling of the map, so its events never pan or click the map
+  divider.addEventListener("dblclick", function () { pos = 0.5; scheduleClip(); });
+  knob.addEventListener("keydown", function (e) {
+    var step = e.shiftKey ? 0.1 : 0.02;
+    if (e.key === "ArrowLeft") { pos = Math.max(0.02, pos - step); scheduleClip(); e.preventDefault(); }
+    if (e.key === "ArrowRight") { pos = Math.min(0.98, pos + step); scheduleClip(); e.preventDefault(); }
+    if (e.key === "Home") { pos = 0.5; scheduleClip(); e.preventDefault(); }
+  });
+
+  // ---------- layers ----------
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+  function legendHtml(lg) {
+    if (!lg) return "";
+    if (lg.type === "ramp") {
+      return '<div class="ramp" style="background:' + esc(lg.css) + '"></div>' +
+             '<div class="ends"><span>' + esc(lg.min) + '</span><span>' + esc(lg.max) + '</span></div>' +
+             (lg.note ? '<div class="note">' + esc(lg.note) + '</div>' : "");
+    }
+    if (lg.type === "swatches") {
+      var items = (lg.items || []).map(function (it) {
+        return '<div class="sw"><i style="background:' + esc(it[0]) + '"></i>' + esc(it[1]) + "</div>";
+      }).join("");
+      return (lg.items || []).length > 3 ? '<div class="grid">' + items + "</div>" : items;
+    }
+    return "";
+  }
+
+  function setSide(side, spec) {
+    var old = specs[side];
+    var same = old && spec && old.url === spec.url && old.kind === spec.kind;
+    var tag = tags[side];
+    tag.querySelector(".title").textContent = spec ? spec.title : "";
+    tag.querySelector(".sub").textContent = spec ? spec.sub : "";
+    legends[side].innerHTML = spec ? legendHtml(spec.legend) : "";
+    if (same) {
+      if (layers[side] && layers[side].setOpacity) layers[side].setOpacity(spec.kind === "tile" ? 1 : opacity);
+      specs[side] = spec;
+      return;
+    }
+    if (layers[side]) { map.removeLayer(layers[side]); layers[side] = null; }
+    specs[side] = spec;
+    if (!spec) return;
+    var pane = side === "left" ? "swipeLeft" : "swipeRight";
+    var layer;
+    if (spec.kind === "tile") {
+      layer = L.tileLayer(spec.url, { pane: pane, maxZoom: 19, maxNativeZoom: spec.max_zoom || 19,
+                                      attribution: spec.attr || "", crossOrigin: false });
+      tag.classList.add("busy");
+      layer.once("load", function () { tag.classList.remove("busy"); });
+    } else {
+      var b = spec.bounds;
+      layer = L.imageOverlay(spec.url, [[b[0][0], b[0][1]], [b[1][0], b[1][1]]],
+                             { pane: pane, opacity: opacity, interactive: false, className: "swipe-img" });
+      tag.classList.add("busy");
+      layer.once("load error", function () { tag.classList.remove("busy"); });
+    }
+    layer.addTo(map);
+    layers[side] = layer;
+    updateClip();
+  }
+
+  function setBase(bm) {
+    if (!bm || bm.url === baseUrl) return;
+    if (base) map.removeLayer(base);
+    base = L.tileLayer(bm.url, { maxZoom: 19, maxNativeZoom: bm.max_zoom || 19, attribution: bm.attr || "" });
+    base.addTo(map);
+    baseUrl = bm.url;
+  }
+
+  function setAoi(geojson) {
+    var k = geojson ? JSON.stringify(geojson).length + ":" + JSON.stringify(geojson).slice(0, 80) : null;
+    if (k === aoiKey) return;
+    if (aoiLayer) { map.removeLayer(aoiLayer); aoiLayer = null; }
+    aoiKey = k;
+    if (!geojson) return;
+    // dark casing + light dashed line: readable over bright and dark layers alike
+    var casing = L.geoJSON(geojson, { interactive: false, style: { color: "#0a1628", weight: 4.5, opacity: 0.7, fill: false } });
+    var line = L.geoJSON(geojson, { interactive: false, style: { color: "#7dd3fc", weight: 2, opacity: 1, fill: false, dashArray: "7 5" } });
+    aoiLayer = L.layerGroup([casing, line]).addTo(map);
+    aoiBounds = line.getBounds();
+  }
+
+  function placeMarker(lat, lon, flooded) {
+    var color = flooded === true ? "#f87171" : "#38bdf8";
+    var icon = L.divIcon({ className: "", html: '<div class="pin" style="--c:' + color + '"><span></span></div>',
+                           iconSize: [22, 22], iconAnchor: [11, 11] });
+    if (!marker) {
+      marker = L.marker([lat, lon], { icon: icon, interactive: false, keyboard: false }).addTo(map);
+    } else {
+      marker.setLatLng([lat, lon]);
+      marker.setIcon(icon);
+    }
+  }
+  function setPoint(pt) {
+    var k = pt ? pt.lat + "," + pt.lon + "," + pt.flooded : null;
+    if (k === pointKey) return;
+    pointKey = k;
+    if (!pt) { if (marker) { map.removeLayer(marker); marker = null; } return; }
+    placeMarker(pt.lat, pt.lon, pt.flooded);
+  }
+
+  function applyView(args) {
+    if (args.view_token === viewToken) return;
+    var first = viewToken === null;
+    viewToken = args.view_token;
+    if (args.center && args.zoom) {
+      if (first) map.setView(args.center, args.zoom);
+      else map.flyTo(args.center, args.zoom, { duration: 0.8 });
+    } else if (first && aoiBounds) {
+      map.fitBounds(aoiBounds, { padding: [24, 24] });
+    }
+  }
+
+  function onRender(args) {
+    if (!map) initMap();
+    var h = args.height || 640;
+    if (h !== frameHeight) { frameHeight = h; setHeight(h); setTimeout(function () { map.invalidateSize(); updateClip(); }, 60); }
+    opacity = typeof args.opacity === "number" ? args.opacity : 0.9;
+    setBase(args.basemap);
+    setAoi(args.aoi);
+    setSide("left", args.left);
+    setSide("right", args.right);
+    setPoint(args.point);
+    applyView(args);
+    updateClip();
+  }
+
+  window.addEventListener("message", function (event) {
+    var d = event.data;
+    if (d && d.type === "streamlit:render") onRender(d.args || {});
+  });
+  window.addEventListener("resize", function () { if (map) { map.invalidateSize(); updateClip(); } });
+  send("streamlit:componentReady", { apiVersion: 1 });
+})();
+</script>
+</body>
+</html>

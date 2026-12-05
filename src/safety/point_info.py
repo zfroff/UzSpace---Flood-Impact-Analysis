@@ -104,6 +104,7 @@ def point_info(lon: float, lat: float) -> dict:
     info["sar"]["vv_change_db"] = diff(pre_vv, post_vv, "db")
     info["sar"]["vv_change_db_median_5x5"] = diff(pre_vv, post_vv, "db_median_5x5")
     info["sar"]["vh_change_db"] = diff(pre_vh, post_vh, "db")
+    info["sar"]["vh_change_db_median_5x5"] = diff(pre_vh, post_vh, "db_median_5x5")
     info["in_area"] = pre_vv["db"] is not None and post_vv["db"] is not None
 
     # --- flood decision ---
@@ -142,30 +143,39 @@ def point_info(lon: float, lat: float) -> dict:
         v, _, _ = _read(mask_path, on_road.x, on_road.y)
         road_flood = None if v in (None, 255) else bool(v == 1)
     rlon, rlat = TO_LATLON.transform(on_road.x, on_road.y)
+
+    def text(v) -> str:  # OSM attributes can be NaN/None; NaN is truthy, so test explicitly
+        return str(v) if pd.notna(v) and str(v).strip() else ""
+
     info["nearest_road"] = {
         "distance_m": round(pt.distance(road.geometry)),
-        "name": road["name"] or road["ref"] or "",
-        "highway": road["highway"],
+        "name": text(road["name"]) or text(road["ref"]),
+        "highway": text(road["highway"]),
         "is_drivable": bool(road["is_drivable"]),
-        "surface": road["surface"] or "",
+        "surface": text(road["surface"]),
         "nearest_point_flooded": road_flood,
         "lat": rlat, "lon": rlon,
     }
 
     # --- nearest priority location and validation point (if the core outputs exist) ---
     row, d = _nearest_row(_maybe_csv(paths.OUT_PRIORITY), lon, lat)
-    info["nearest_priority"] = None if row is None else {**{k: (v.item() if hasattr(v, "item") else v)
-                                                             for k, v in row.items()}, "distance_m": round(d)}
+    def clean(v):  # numpy scalars -> python, NaN -> None
+        v = v.item() if hasattr(v, "item") else v
+        return None if isinstance(v, float) and np.isnan(v) else v
+
+    info["nearest_priority"] = None if row is None else {**{k: clean(v) for k, v in row.items()},
+                                                         "distance_m": round(d)}
     val = _maybe_csv(paths.VAL_POINTS_CSV)
     row, d = _nearest_row(val, lon, lat)
     if row is not None:
-        nv = {"point_id": row.get("point_id"), "suggested_label": row.get("suggested_label"), "distance_m": round(d)}
+        nv = {"point_id": clean(row.get("point_id")), "suggested_label": clean(row.get("suggested_label")),
+              "distance_m": round(d)}
         res = _maybe_csv(paths.OUT_VALIDATION)
         if res is not None and "point_id" in res:
             hit = res[res["point_id"] == nv["point_id"]]
             if not hit.empty:
-                nv["model_output"] = hit.iloc[0].get("model_output")
-                nv["category"] = hit.iloc[0].get("category")
+                nv["model_output"] = clean(hit.iloc[0].get("model_output"))
+                nv["category"] = clean(hit.iloc[0].get("category"))
         info["nearest_validation"] = nv
     else:
         info["nearest_validation"] = None

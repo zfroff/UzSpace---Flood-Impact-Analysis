@@ -1,11 +1,14 @@
 """Sardoba flood impact: web demo.
 
-Run from the repository root:
+Run from the repository root (so .streamlit/config.toml is picked up):
     streamlit run app/streamlit_app.py
 
 The app only reads files. Numbers come from outputs/ (written by the analysis core);
 the SAR evidence comes straight from the data pack. Layers that depend on core outputs
 appear as soon as the matching file exists.
+
+Deep link: ?lat=40.56300&lon=68.49130 opens the app with that place checked
+(the Telegram bot sends such links).
 """
 import sys
 from pathlib import Path
@@ -22,18 +25,20 @@ import pandas as pd  # noqa: E402
 import streamlit as st  # noqa: E402
 from streamlit_folium import st_folium  # noqa: E402
 
-from app import previews, safety_ui  # noqa: E402
+from app import compare, point_panel, previews, safety_ui, theme  # noqa: E402
 from src.common import paths  # noqa: E402
 from src.safety import flood_source  # noqa: E402
 
-st.set_page_config(page_title="Sardoba flood impact", page_icon="🌊", layout="wide")
+st.set_page_config(page_title="Sardoba flood impact · Sentinel-1 before/after", page_icon="🌊",
+                   layout="wide", initial_sidebar_state="collapsed")
+theme.inject_css()
 
 CATEGORY_COLORS = {
-    "correctly_detected_flooding": "#1f77b4",
-    "false_positives": "#d62728",
-    "missed_flooding": "#ff7f0e",
-    "correctly_non_flooded": "#2ca02c",
-    "uncertain_cases": "#7f7f7f",
+    "correctly_detected_flooding": "#38bdf8",
+    "false_positives": "#f87171",
+    "missed_flooding": "#fb923c",
+    "correctly_non_flooded": "#34d399",
+    "uncertain_cases": "#94a3b8",
 }
 CATEGORY_LABELS = {
     "correctly_detected_flooding": "Correctly detected flooding",
@@ -43,43 +48,27 @@ CATEGORY_LABELS = {
     "uncertain_cases": "Uncertain cases",
 }
 CONFIDENCE_COLORS = {"high": "red", "medium": "orange", "uncertain": "gray"}
-FLOOD_RGB = (0, 160, 255)
-PERMANENT_WATER_RGB = (10, 30, 120)
-PROVISIONAL_FLOOD_RGB = (170, 60, 230)
 PROVISIONAL_LABEL = "Provisional flood mask (crude rule, final analysis pending)"
+DEEP_LINK_ZOOM = 13
 
 
 # ---------- cached loaders (keyed on file modification time) ----------
-# Note: Streamlit does not hash arguments whose name starts with "_", so the mtime keys
-# below are plain names; that way a rewritten output file invalidates the cache.
+# Streamlit does not hash arguments whose name starts with "_", so the mtime keys are plain
+# names; that way a rewritten output file invalidates the cache.
 
 def _mtime(path: Path) -> float:
     return path.stat().st_mtime if path.exists() else 0.0
 
 
-@st.cache_data(show_spinner="Preparing SAR preview…")
-def overlay(kind: str, mtime_key: tuple) -> tuple[str, list]:
-    if kind == "pre":
-        png, bounds = previews.sar_preview(paths.PRE_VV, "pre_vv")
-    elif kind == "post":
-        png, bounds = previews.sar_preview(paths.POST_VV, "post_vv")
-    elif kind == "change":
-        png, bounds = previews.change_preview(paths.PRE_VV, paths.POST_VV, "change_vv")
-    elif kind == "permanent_water":
-        png, bounds = previews.mask_preview(paths.PERMANENT_WATER, "permanent_water", PERMANENT_WATER_RGB)
-    elif kind == "flood":
-        png, bounds = previews.mask_preview(paths.OUT_FLOOD_MASK, "flood_mask", FLOOD_RGB)
-    elif kind == "provisional_flood":
-        png, bounds = previews.mask_preview(flood_source.PROVISIONAL_PATH, "provisional_flood_mask",
-                                            PROVISIONAL_FLOOD_RGB)
-    else:
-        raise ValueError(kind)
-    return previews.as_data_url(png), bounds
-
-
 @st.cache_data
 def vector_latlon(path: str, mtime_key: float) -> gpd.GeoDataFrame:
     return gpd.read_file(path).to_crs(paths.CRS_LATLON)
+
+
+@st.cache_data
+def aoi_geojson(mtime_key: float) -> dict:
+    import json
+    return json.loads(vector_latlon(str(paths.AOI_GPKG), mtime_key).to_json())
 
 
 @st.cache_data
@@ -121,18 +110,60 @@ def get_safety(mask_key: float):
         return None, f"{type(exc).__name__}: {exc}"
 
 
-# ---------- safe places: session state ----------
-
 MASK_KEY = flood_source.mask_mtime()
 SAFETY, SAFETY_ERROR = get_safety(MASK_KEY)
 PROVISIONAL = SAFETY.mask.provisional if SAFETY is not None else not has(paths.OUT_FLOOD_MASK)
 
-st.session_state.setdefault("query_point", None)   # (lat, lon) being checked
-st.session_state.setdefault("last_click_seen", None)  # last map click already turned into a query
-st.session_state.setdefault("map_center", None)     # set only when the view should jump
-st.session_state.setdefault("map_zoom", None)
+
+# ---------- the checked point: session state, deep link, clicks ----------
+
+ss = st.session_state
+ss.setdefault("query_point", None)      # (lat, lon) being checked
+ss.setdefault("last_click_seen", None)  # last folium click already turned into a query
+ss.setdefault("swipe_seen_t", None)     # last swipe-map click already turned into a query
+ss.setdefault("map_center", None)       # set only when the view should jump
+ss.setdefault("map_zoom", None)
+ss.setdefault("view_token", 0)          # bumped when the swipe map should fly to map_center
+ss.setdefault("deeplink_done", False)
 
 MAP_KEY = "main_map"
+
+
+def set_point(point: tuple[float, float], jump: bool = False) -> None:
+    lat, lon = round(float(point[0]), 6), round(float(point[1]), 6)
+    ss["query_point"] = (lat, lon)
+    if jump:
+        ss["map_center"] = (lat, lon)
+        ss["map_zoom"] = DEEP_LINK_ZOOM
+        ss["view_token"] += 1
+    try:  # keep the address bar shareable: ?lat=..&lon=..
+        st.query_params["lat"] = f"{lat:.5f}"
+        st.query_params["lon"] = f"{lon:.5f}"
+    except Exception:  # noqa: BLE001
+        pass
+
+
+def clear_point() -> None:
+    ss["query_point"] = None
+    for k in ("lat", "lon"):
+        try:
+            if k in st.query_params:
+                del st.query_params[k]
+        except Exception:  # noqa: BLE001
+            pass
+
+
+def _apply_deep_link() -> None:
+    """?lat=..&lon=.. preselects a point once per browser session."""
+    if ss["deeplink_done"]:
+        return
+    ss["deeplink_done"] = True
+    try:
+        lat, lon = float(st.query_params.get("lat", "")), float(st.query_params.get("lon", ""))
+    except (TypeError, ValueError):
+        return
+    if -90 <= lat <= 90 and -180 <= lon <= 180:
+        set_point((lat, lon), jump=True)
 
 
 def _click_to_point(value) -> tuple[float, float] | None:
@@ -143,68 +174,50 @@ def _click_to_point(value) -> tuple[float, float] | None:
 
 
 def _on_map_change() -> None:
-    """Runs before the rerun triggered by a map click: the route is drawn on the very next run."""
-    point = _click_to_point(st.session_state.get(MAP_KEY))
-    if point and point != st.session_state["last_click_seen"]:
-        st.session_state["last_click_seen"] = point
-        st.session_state["query_point"] = point
+    """Runs before the rerun triggered by a folium click: the route is drawn on the very next run."""
+    point = _click_to_point(ss.get(MAP_KEY))
+    if point and point != ss["last_click_seen"]:
+        ss["last_click_seen"] = point
+        set_point(point)
 
 
-# ---------- sidebar ----------
+def _swap_sides() -> None:
+    ss["cmp_left"], ss["cmp_right"] = ss.get("cmp_right", "post_vv"), ss.get("cmp_left", "pre_vv")
 
-st.sidebar.title("Sardoba flood impact")
-st.sidebar.markdown(
-    f"""
-**Dam breach:** {paths.BREACH_DATE}
+
+_apply_deep_link()
+
+
+def current_query():
+    """(lat, lon, result, error) for the point in session_state, or None."""
+    point = ss["query_point"]
+    if point is None:
+        return None
+    lat, lon = point
+    if SAFETY is None:
+        return lat, lon, None, SAFETY_ERROR
+    try:
+        return lat, lon, safety_query(lat, lon, MASK_KEY), None
+    except Exception as exc:  # noqa: BLE001
+        return lat, lon, None, f"{type(exc).__name__}: {exc}"
+
+
+# ---------- sidebar: about, data, status ----------
+
+with st.sidebar:
+    theme.sidebar_title("About this demo")
+    st.markdown(
+        f"""
+**Event:** Sardoba Dam breach, {paths.BREACH_DATE}
 **Before:** Sentinel-1A, {paths.PRE_DATE}
 **After:** Sentinel-1A, {paths.POST_DATE} (4 days after the breach)
-Same orbit (151, descending), VV, 10 m, EPSG:32642
+Same orbit (151, descending), VV and VH, 10 m, EPSG:32642.
+
+All areas and lengths are computed in EPSG:32642 inside the pilot boundary. Anything inside the
+flood footprint is *potentially exposed*, not confirmed damaged.
 """
-)
-
-sar_choice = st.sidebar.radio(
-    "Radar evidence",
-    ["None", f"Before ({paths.PRE_DATE})", f"After ({paths.POST_DATE})", "Change (after − before)"],
-    index=3,
-)
-st.sidebar.markdown("**Layers**")
-show_aoi = st.sidebar.checkbox("Pilot boundary", value=True)
-show_perm = st.sidebar.checkbox("Permanent water (excluded)", value=True)
-show_flood = st.sidebar.checkbox("Likely new flooding", value=True, disabled=not has(paths.OUT_FLOOD_MASK))
-show_provisional = False
-if not has(paths.OUT_FLOOD_MASK):
-    show_provisional = st.sidebar.checkbox(
-        PROVISIONAL_LABEL, value=True,
-        disabled=SAFETY is None and not flood_source.PROVISIONAL_PATH.exists(),
-        help="Built with the crude threshold rule from config/params.yaml (no speckle filter, no patch "
-             "cleanup) so the map and routing can be shown before the analysis core finishes. "
-             "Never used for the impact numbers.",
     )
-show_places = st.sidebar.checkbox("Safe places", value=True, disabled=SAFETY is None)
-show_roads = st.sidebar.checkbox("Exposed roads", value=True, disabled=not has(paths.OUT_EXPOSED_ROADS))
-show_priority = st.sidebar.checkbox("Priority locations", value=True, disabled=not has(paths.OUT_PRIORITY))
-show_validation = st.sidebar.checkbox("Validation points", value=False, disabled=not has(paths.OUT_VALIDATION))
-
-st.sidebar.markdown("**Find the nearest safe place**")
-st.sidebar.caption("Click anywhere on the map, or type a point below.")
-with st.sidebar.form("manual_point", clear_on_submit=False, border=False):
-    point_text = st.text_input("Point (lat, lon)", placeholder="40.58, 68.50")
-    submitted = st.form_submit_button("Check this point", disabled=SAFETY is None)
-if submitted:
-    parsed = safety_ui.parse_latlon(point_text)
-    if parsed is None:
-        st.sidebar.error("Enter latitude and longitude in decimal degrees, e.g. 40.58, 68.50")
-    else:
-        st.session_state["query_point"] = parsed
-        st.session_state["map_center"] = parsed  # jump the view to the typed point
-        st.session_state["map_zoom"] = 13
-if st.session_state["query_point"] is not None:
-    if st.sidebar.button("Clear point"):
-        st.session_state["query_point"] = None
-if SAFETY_ERROR:
-    st.sidebar.error(f"Safe places unavailable: {SAFETY_ERROR}")
-
-with st.sidebar.expander("Core outputs status"):
+    theme.sidebar_title("Core outputs")
     for label, p in [
         ("Flood mask", paths.OUT_FLOOD_MASK),
         ("Flood extent", paths.OUT_FLOOD_EXTENT),
@@ -215,55 +228,184 @@ with st.sidebar.expander("Core outputs status"):
         ("Validation", paths.OUT_VALIDATION),
         ("Priority list", paths.OUT_PRIORITY),
     ]:
-        st.write(("✅ " if has(p) else "⏳ ") + label)
+        st.markdown(("✅ " if has(p) else "⏳ ") + label)
+    if SAFETY_ERROR:
+        st.error(f"Safe places unavailable: {SAFETY_ERROR}")
+    theme.sidebar_title("Data")
+    st.caption(
+        "Copernicus Sentinel-1 (ESA), JRC Global Surface Water, ESA WorldCover 2020, "
+        "© OpenStreetMap contributors. Satellite basemap: Esri World Imagery (present day, not 2020)."
+    )
 
 
-# ---------- map ----------
+# ---------- header ----------
 
-def build_map() -> folium.Map:
+theme.hero(breach="1 May 2020", pre="23 Apr 2020", post="5 May 2020")
+
+summary_values = {}
+if has(paths.OUT_SUMMARY):
+    summary_df = read_csv(str(paths.OUT_SUMMARY), _mtime(paths.OUT_SUMMARY))
+    summary_values = dict(zip(summary_df["metric"], pd.to_numeric(summary_df["value"], errors="coerce")))
+
+
+def _val(metric: str, fmt: str):
+    v = summary_values.get(metric)
+    return None if v is None or pd.isna(v) else format(float(v), fmt)
+
+
+pending_note = "awaiting the analysis core"
+theme.kpi_cards([
+    {"label": "Likely newly flooded", "value": _val("likely_newly_flooded_area", ",.0f"), "unit": "ha",
+     "note": "permanent water excluded" if summary_values else pending_note, "color": compare._hex(compare.FLOOD_RGB)},
+    {"label": "Potentially exposed cropland", "value": _val("potentially_exposed_cropland", ",.0f"), "unit": "ha",
+     "note": "cropland mask 2020 inside the flood" if summary_values else pending_note,
+     "color": compare._hex(compare.CROPLAND_RGB)},
+    {"label": "Drivable roads in the flood", "value": _val("potentially_exposed_drivable_roads", ",.1f"), "unit": "km",
+     "note": "indicative: OSM postdates 2020" if summary_values else pending_note, "color": "#f87171"},
+    {"label": "All roads in the flood", "value": _val("potentially_exposed_all_roads", ",.1f"), "unit": "km",
+     "note": "indicative: OSM postdates 2020" if summary_values else pending_note, "color": "#fb923c"},
+])
+
+if PROVISIONAL:
+    theme.banner(
+        "<b>Provisional flood mask.</b> The final mask from the analysis core is not available yet. The "
+        "violet flood layer, the safe-place status and the routes use a crude threshold rule (no speckle "
+        "filter, no patch cleanup). Treat them as a preview; the impact numbers never use it."
+    )
+
+# check a place by coordinates (map clicks do the same)
+with st.form("manual_point", clear_on_submit=False, border=False):
+    f1, f2, f3 = st.columns([3, 1, 4], vertical_alignment="bottom")
+    point_text = f1.text_input("Check a place (lat, lon)", placeholder="40.56300, 68.49130",
+                               help="Decimal degrees. You can also click on either map.")
+    submitted = f2.form_submit_button("Check this place", type="primary")
+    f3.markdown(
+        "<div class='muted small' style='padding-bottom:.55rem'>Or click anywhere on a map. "
+        "Links like <code>?lat=40.563&amp;lon=68.4913</code> open a place directly.</div>",
+        unsafe_allow_html=True,
+    )
+if submitted:
+    parsed = safety_ui.parse_latlon(point_text)
+    if parsed is None:
+        st.error("Enter latitude and longitude in decimal degrees, e.g. 40.563, 68.4913")
+    else:
+        set_point(parsed, jump=True)
+
+query = current_query()
+
+
+def _point_arg():
+    if not query:
+        return None
+    lat, lon, result, _ = query
+    return {"lat": lat, "lon": lon, "flooded": bool(result and result.get("in_flood"))}
+
+
+def render_report(where: str, show_safety: bool = True) -> None:
+    if query:
+        lat, lon, result, error = query
+        st.markdown("<div style='height:.6rem'></div>", unsafe_allow_html=True)
+        point_panel.render(lat, lon, result, error, MASK_KEY, key=where, show_safety=show_safety,
+                           on_clear=clear_point)
+    else:
+        theme.md(
+            "<div class='empty-state' style='margin-top:.9rem'><b>Click anywhere on the map</b> to see "
+            "everything the data says about that place: radar before and after, the change, the flood "
+            "decision, land cover, the nearest road and the nearest safe place. "
+            "Example: <code>40.56300, 68.49130</code> (flooded cropland east of the reservoir).</div>"
+        )
+
+
+# ---------- tabs ----------
+
+tab_cmp, tab_map, tab_numbers, tab_validation, tab_method = st.tabs(
+    ["Swipe compare", "Safe places & routes", "Impact numbers", "Validation", "How the flood boundary was found"]
+)
+
+with tab_cmp:
+    options = compare.layer_options()
+    keys = list(options)
+    ss.setdefault("cmp_left", "pre_vv")
+    ss.setdefault("cmp_right", "post_vv")
+    for side in ("cmp_left", "cmp_right"):
+        if ss[side] not in keys:
+            ss[side] = "pre_vv" if side == "cmp_left" else "post_vv"
+    c1, c2, c3, c4, c5 = st.columns([2.3, 0.45, 2.3, 1.5, 1.2], vertical_alignment="bottom")
+    left = c1.selectbox("Left of the divider", keys, format_func=options.get, key="cmp_left")
+    c2.button("⇄", key="swap", on_click=_swap_sides, help="Swap left and right")
+    right = c3.selectbox("Right of the divider", keys, format_func=options.get, key="cmp_right")
+    basemap = c4.selectbox("Basemap", list(compare.BASEMAPS), key="cmp_base")
+    opacity = c5.slider("Layer opacity", 0.3, 1.0, 0.9, 0.05, key="cmp_opacity")
+
+    click = compare.swipe_map(
+        left, right, basemap=basemap, opacity=opacity,
+        aoi_geojson=aoi_geojson(_mtime(paths.AOI_GPKG)), point=_point_arg(),
+        center=list(ss["map_center"]) if ss["map_center"] else None, zoom=ss["map_zoom"],
+        view_token=ss["view_token"], height=640, key="swipe_main",
+    )
+    if isinstance(click, dict) and click.get("t") != ss["swipe_seen_t"] and click.get("lat") is not None:
+        ss["swipe_seen_t"] = click.get("t")
+        set_point((click["lat"], click["lon"]))
+        st.rerun()
+    theme.md(
+        "<div class='legend-row'>"
+        "<span>Radar: dark = smooth surface such as open water; new water shows as areas that turn dark "
+        "after the breach.</span>"
+        "<span>Satellite and street basemaps are present-day, not May 2020.</span></div>"
+    )
+    render_report("cmp")
+
+
+# ---------- safe places map (folium) ----------
+
+def image_overlay(url: str, bounds: list, **kwargs) -> folium.raster_layers.ImageOverlay:
+    """ImageOverlay that accepts a site-relative URL (/app/static/...): folium would read it as a file path."""
+    layer = folium.raster_layers.ImageOverlay("data:,", bounds=bounds, **kwargs)
+    layer.url = url
+    return layer
+
+
+def build_map(layers: dict) -> folium.Map:
     aoi = vector_latlon(str(paths.AOI_GPKG), _mtime(paths.AOI_GPKG))
     minx, miny, maxx, maxy = aoi.total_bounds
     m = folium.Map(location=[(miny + maxy) / 2, (minx + maxx) / 2], zoom_start=11,
-                   tiles="OpenStreetMap", control_scale=True)
-    folium.TileLayer(
-        tiles="https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
-        attr="Esri World Imagery (current, not May 2020)", name="Satellite basemap (current)",
-    ).add_to(m)
+                   tiles=None, control_scale=True)
+    folium.TileLayer(compare.ESRI_IMAGERY, attr=compare.ESRI_IMAGERY_ATTR,
+                     name="Satellite (Esri, present day)", max_zoom=19).add_to(m)
+    folium.TileLayer(compare.ESRI_DARK, attr=compare.ESRI_DARK_ATTR, name="Dark (Esri)",
+                     max_native_zoom=16, max_zoom=19, show=False).add_to(m)
+    folium.TileLayer("OpenStreetMap", name="Street map (OSM, present day)", show=False).add_to(m)
 
-    sar_kind = {"Before": "pre", "After": "post", "Change": "change"}.get(sar_choice.split(" ")[0])
-    if sar_kind:
-        src = (paths.PRE_VV, paths.POST_VV)
-        url, bounds = overlay(sar_kind, tuple(_mtime(p) for p in src))
-        folium.raster_layers.ImageOverlay(url, bounds=bounds, opacity=0.85,
-                                          name=f"Sentinel-1 VV: {sar_choice}").add_to(m)
-
-    if show_perm:
-        url, bounds = overlay("permanent_water", (_mtime(paths.PERMANENT_WATER),))
-        folium.raster_layers.ImageOverlay(url, bounds=bounds, name="Permanent water (excluded)").add_to(m)
-
-    if show_flood and has(paths.OUT_FLOOD_MASK):
-        url, bounds = overlay("flood", (_mtime(paths.OUT_FLOOD_MASK),))
-        folium.raster_layers.ImageOverlay(url, bounds=bounds, name="Likely new flooding").add_to(m)
-    elif show_provisional and flood_source.PROVISIONAL_PATH.exists():
-        url, bounds = overlay("provisional_flood", (_mtime(flood_source.PROVISIONAL_PATH),))
-        folium.raster_layers.ImageOverlay(url, bounds=bounds, opacity=0.8, name=PROVISIONAL_LABEL).add_to(m)
-
-    if show_aoi:
+    radar = layers["radar"]
+    if radar != "None":
+        key = {"Before (23 Apr)": "pre_vv", "After (5 May)": "post_vv", "Change (after − before)": "change"}[radar]
+        spec = compare.layer_spec(key)
+        image_overlay(spec["url"], bounds=spec["bounds"], opacity=0.85,
+                                          name=f"Sentinel-1 VV: {radar}").add_to(m)
+    if layers["perm"]:
+        spec = compare.layer_spec("perm")
+        image_overlay(spec["url"], bounds=spec["bounds"],
+                                          name="Permanent water (excluded)").add_to(m)
+    if layers["flood"]:
+        spec = compare.layer_spec("flood")
+        image_overlay(
+            spec["url"], bounds=spec["bounds"], opacity=0.85,
+            name=PROVISIONAL_LABEL if PROVISIONAL else "Likely new flooding").add_to(m)
+    if layers["aoi"]:
         folium.GeoJson(aoi, name="Pilot boundary",
-                       style_function=lambda _: {"color": "#222", "weight": 2, "fill": False}).add_to(m)
-
-    if show_roads and has(paths.OUT_EXPOSED_ROADS):
+                       style_function=lambda _: {"color": "#7dd3fc", "weight": 2, "fill": False,
+                                                 "dashArray": "7 5"}).add_to(m)
+    if layers["roads"] and has(paths.OUT_EXPOSED_ROADS):
         roads = vector_latlon(str(paths.OUT_EXPOSED_ROADS), _mtime(paths.OUT_EXPOSED_ROADS))
         folium.GeoJson(
             roads, name="Exposed roads (indicative)",
             style_function=lambda f: {
-                "color": "#d62728" if f["properties"].get("is_drivable") else "#ff9f40",
+                "color": "#f87171" if f["properties"].get("is_drivable") else "#fb923c",
                 "weight": 4 if f["properties"].get("is_drivable") else 2,
             },
             tooltip=folium.GeoJsonTooltip(fields=[c for c in ("highway", "exposed_km") if c in roads.columns]),
         ).add_to(m)
-
-    if show_priority and has(paths.OUT_PRIORITY):
+    if layers["priority"] and has(paths.OUT_PRIORITY):
         pr = read_csv(str(paths.OUT_PRIORITY), _mtime(paths.OUT_PRIORITY))
         group = folium.FeatureGroup(name="Priority locations")
         for row in pr.itertuples():
@@ -278,112 +420,100 @@ def build_map() -> folium.Map:
                 icon=folium.Icon(color=CONFIDENCE_COLORS.get(row.confidence, "blue"), icon="info-sign"),
             ).add_to(group)
         group.add_to(m)
-
-    if show_validation and has(paths.OUT_VALIDATION):
+    if layers["validation"] and has(paths.OUT_VALIDATION):
         res = read_csv(str(paths.OUT_VALIDATION), _mtime(paths.OUT_VALIDATION))
         pts = read_csv(str(paths.VAL_POINTS_CSV), _mtime(paths.VAL_POINTS_CSV))[["point_id", "lon", "lat"]]
         res = res.merge(pts, on="point_id", how="left")
         group = folium.FeatureGroup(name="Validation points (sample check)")
         for row in res.itertuples():
             folium.CircleMarker(
-                [row.lat, row.lon], radius=7, weight=1, color="#000",
-                fill=True, fill_opacity=0.9, fill_color=CATEGORY_COLORS.get(row.category, "#999"),
+                [row.lat, row.lon], radius=7, weight=1, color="#0a1628",
+                fill=True, fill_opacity=0.95, fill_color=CATEGORY_COLORS.get(row.category, "#999"),
                 tooltip=f"{row.point_id}: reference {row.suggested_label}, map {row.model_output}",
             ).add_to(group)
         group.add_to(m)
-
-    if show_places and SAFETY is not None:
+    if layers["places"] and SAFETY is not None:
         safety_ui.places_layer(safety_places(MASK_KEY)).add_to(m)
 
     folium.LayerControl(collapsed=True).add_to(m)
     return m
 
 
-def current_query():
-    """(lat, lon, result, error) for the point in session_state, or None."""
-    point = st.session_state["query_point"]
-    if point is None or SAFETY is None:
-        return None
-    lat, lon = point
-    try:
-        return lat, lon, safety_query(lat, lon, MASK_KEY), None
-    except Exception as exc:  # noqa: BLE001
-        return lat, lon, None, f"{type(exc).__name__}: {exc}"
-
-
-tab_map, tab_numbers, tab_validation, tab_method = st.tabs(
-    ["Map", "Impact numbers", "Validation", "How the flood boundary was found"]
-)
-
 with tab_map:
-    if PROVISIONAL:
-        st.warning(
-            "The final flood mask from the analysis core is not available yet. The purple layer, the "
-            "safe-place status and the routes use a **provisional flood mask** (crude threshold rule, no "
-            "speckle filter or patch cleanup). Treat them as a preview; the impact numbers never use it."
-        )
-    query = current_query()
-    col_map, col_panel = st.columns([3, 1.2], gap="medium")
+    t1, t2 = st.columns([5, 1.2], vertical_alignment="center")
+    t1.markdown(
+        "<div class='muted small'>Flood status of candidate safe places (schools, hospitals, "
+        "mosques, public buildings) and an indicative route by dry road from the checked place.</div>",
+        unsafe_allow_html=True,
+    )
+    with t2.popover("Map layers"):
+        radar_choice = st.radio("Radar layer", ["None", "Before (23 Apr)", "After (5 May)", "Change (after − before)"],
+                                index=0, key="lyr_radar")
+        lyr = {
+            "radar": radar_choice,
+            "aoi": st.checkbox("Pilot boundary", value=True, key="lyr_aoi"),
+            "perm": st.checkbox("Permanent water (excluded)", value=True, key="lyr_perm"),
+            "flood": st.checkbox("Likely new flooding" + (" (provisional)" if PROVISIONAL else ""), value=True,
+                                 key="lyr_flood"),
+            "places": st.checkbox("Safe places", value=True, disabled=SAFETY is None, key="lyr_places"),
+            "roads": st.checkbox("Exposed roads (indicative)", value=True,
+                                 disabled=not has(paths.OUT_EXPOSED_ROADS), key="lyr_roads"),
+            "priority": st.checkbox("Priority locations", value=True, disabled=not has(paths.OUT_PRIORITY),
+                                    key="lyr_priority"),
+            "validation": st.checkbox("Validation points", value=False, disabled=not has(paths.OUT_VALIDATION),
+                                      key="lyr_validation"),
+        }
+    col_map, col_panel = st.columns([3, 1.25], gap="medium")
     with col_map:
         dynamic = safety_ui.query_layer(*query[:3]) if query else None
-        # The base map script only changes when sidebar layers change, so the component stays
-        # mounted (pan/zoom kept) across clicks; the point and route are added as a dynamic layer.
+        # The base map script only changes when layers change, so the component stays mounted
+        # (pan/zoom kept) across clicks; the point and route are added as a dynamic layer.
         out = st_folium(
-            build_map(), key=MAP_KEY, height=680, use_container_width=True,
+            build_map(lyr), key=MAP_KEY, height=640, use_container_width=True,
             returned_objects=["last_clicked"], feature_group_to_add=dynamic,
-            center=st.session_state["map_center"], zoom=st.session_state["map_zoom"],
+            center=ss["map_center"], zoom=ss["map_zoom"],
             on_change=_on_map_change,
         )
         # Fallback if the callback did not see the click: handle it once, then rerun to draw the route.
         clicked = _click_to_point(out)
-        if clicked and clicked != st.session_state["last_click_seen"]:
-            st.session_state["last_click_seen"] = clicked
-            st.session_state["query_point"] = clicked
+        if clicked and clicked != ss["last_click_seen"]:
+            ss["last_click_seen"] = clicked
+            set_point(clicked)
             st.rerun()
+        if lyr["places"] and SAFETY is not None:
+            safety_ui.render_legend()
     with col_panel:
-        st.subheader("Nearest safe place")
         if query:
-            safety_ui.render_result(*query)
+            safety_ui.render_result_card(*query)
         elif SAFETY is None:
             st.info("The safe-place index could not be built; see the sidebar.")
         else:
-            st.info("Click on the map (or type a point in the sidebar) to check whether it is in the "
-                    "mapped flood and get an indicative route to the nearest safe place.")
+            theme.md(
+                "<div class='empty-state'><b>Click on the map</b> to check whether a place is inside the "
+                "mapped flood and get an indicative route by dry road to the nearest safe place.</div>"
+            )
             st.caption(safety_ui.ROUTE_NOTE)
-    if show_places and SAFETY is not None:
-        safety_ui.render_legend()
-    st.caption(
-        "Change layer: red = radar backscatter dropped (smooth surface, possible new water), "
-        "blue = increased (e.g. drained reservoir margins). Dark blue = permanent water, excluded from totals. "
-        "Light blue = likely new flooding"
-        + (" (purple = provisional mask until the final one is ready)" if PROVISIONAL else "")
-        + ". Anything inside the flood footprint is potentially exposed, not confirmed damaged."
-    )
+    render_report("map", show_safety=False)
 
 with tab_numbers:
     if has(paths.OUT_SUMMARY):
-        summary = read_csv(str(paths.OUT_SUMMARY), _mtime(paths.OUT_SUMMARY))
-        values = dict(zip(summary["metric"], summary["value"]))
-        c1, c2, c3, c4 = st.columns(4)
-        c1.metric("Likely newly flooded", f"{values.get('likely_newly_flooded_area', 0):,.0f} ha")
-        c2.metric("Exposed cropland", f"{values.get('potentially_exposed_cropland', 0):,.0f} ha")
-        c3.metric("Exposed drivable roads*", f"{values.get('potentially_exposed_drivable_roads', 0):,.1f} km")
-        c4.metric("Exposed roads, all classes*", f"{values.get('potentially_exposed_all_roads', 0):,.1f} km")
-        st.caption("*Indicative: current OpenStreetMap geometry postdates May 2020.")
-        st.dataframe(summary, hide_index=True, use_container_width=True)
+        st.markdown("#### Summary metrics")
+        st.caption("Road totals are indicative: current OpenStreetMap geometry postdates May 2020. "
+                   "Everything inside the flood footprint is potentially exposed, not confirmed damaged.")
+        st.dataframe(summary_df, hide_index=True)
     else:
-        st.info("Waiting for outputs/summary_metrics.csv from the analysis core.")
+        theme.md("<div class='empty-state'>Waiting for <code>outputs/summary_metrics.csv</code> "
+                 "from the analysis core.</div>")
 
     if has(paths.OUT_ROADS_BY_CLASS):
-        st.subheader("Exposed road length by OSM class (indicative)")
+        st.markdown("#### Exposed road length by OSM class (indicative)")
         by_class = read_csv(str(paths.OUT_ROADS_BY_CLASS), _mtime(paths.OUT_ROADS_BY_CLASS))
-        st.bar_chart(by_class.set_index("highway")["exposed_km"])
-        st.dataframe(by_class, hide_index=True, use_container_width=True)
+        st.bar_chart(by_class.set_index("highway")["exposed_km"], color="#38bdf8")
+        st.dataframe(by_class, hide_index=True)
 
     if has(paths.OUT_PRIORITY):
-        st.subheader("Where to inspect first")
-        st.dataframe(read_csv(str(paths.OUT_PRIORITY), _mtime(paths.OUT_PRIORITY)),
-                     hide_index=True, use_container_width=True)
+        st.markdown("#### Where to inspect first")
+        st.dataframe(read_csv(str(paths.OUT_PRIORITY), _mtime(paths.OUT_PRIORITY)), hide_index=True)
 
 with tab_validation:
     st.markdown(
@@ -394,12 +524,15 @@ with tab_validation:
     if has(paths.OUT_VALIDATION):
         res = read_csv(str(paths.OUT_VALIDATION), _mtime(paths.OUT_VALIDATION))
         counts = res["category"].value_counts().reindex(CATEGORY_LABELS.keys(), fill_value=0)
-        table = pd.DataFrame({"Category": [CATEGORY_LABELS[k] for k in counts.index], "Count": counts.values})
-        st.dataframe(table, hide_index=True)
+        theme.kpi_cards([
+            {"label": CATEGORY_LABELS[k], "value": str(int(counts[k])), "unit": "pts", "note": "",
+             "color": CATEGORY_COLORS[k]} for k in CATEGORY_LABELS
+        ])
         st.write(f"Total: **{int(counts.sum())}** points")
-        st.dataframe(res, hide_index=True, use_container_width=True)
+        st.dataframe(res, hide_index=True)
     else:
-        st.info("Waiting for outputs/validation_results.csv from the analysis core.")
+        theme.md("<div class='empty-state'>Waiting for <code>outputs/validation_results.csv</code> "
+                 "from the analysis core.</div>")
 
 with tab_method:
     st.markdown(
@@ -418,7 +551,8 @@ with tab_method:
     counts, edges = histogram((_mtime(paths.PRE_VV), _mtime(paths.POST_VV)))
     centers = (edges[:-1] + edges[1:]) / 2
     st.markdown("**Distribution of backscatter change (after − before, dB) across the pilot area**")
-    st.bar_chart(pd.DataFrame({"pixels": counts}, index=pd.Index(centers.round(2), name="dB change")))
+    st.bar_chart(pd.DataFrame({"pixels": counts}, index=pd.Index(centers.round(2), name="dB change")),
+                 color="#38bdf8")
     methods_md = paths.ROOT / "docs" / "METHODS.md"
     if methods_md.exists():
         st.markdown(methods_md.read_text(encoding="utf-8"))

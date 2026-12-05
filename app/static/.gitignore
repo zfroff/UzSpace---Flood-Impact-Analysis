@@ -1,0 +1,4 @@
+# Map layer PNGs are generated at runtime (app/previews.py) and served by Streamlit.
+# Keep the folder in git so static serving finds it, ignore everything inside.
+*
+!.gitignore

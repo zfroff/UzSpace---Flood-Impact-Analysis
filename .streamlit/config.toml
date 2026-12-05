@@ -1,0 +1,22 @@
+# Web demo settings. Streamlit reads this file when it is started from the repository root
+# (streamlit run app/streamlit_app.py), which is how deploy/uzspace-app.service runs it.
+
+[theme]
+base = "dark"
+primaryColor = "#38bdf8"            # sky-blue accent
+backgroundColor = "#0a1628"         # deep navy
+secondaryBackgroundColor = "#10223f"
+textColor = "#f5f8ff"
+font = "sans serif"
+
+[server]
+# Serves app/static/ at /app/static/. The map layers are copied to app/static/layers/
+# so the browser fetches and caches them instead of receiving base64 on every rerun.
+enableStaticServing = true
+runOnSave = false
+
+[client]
+toolbarMode = "minimal"
+
+[browser]
+gatherUsageStats = false
