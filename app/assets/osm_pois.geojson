@@ -1,0 +1,1765 @@
+{
+ "type": "FeatureCollection",
+ "features": [
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     68.3707753,
+     40.561167
+    ]
+   },
+   "properties": {
+    "osm_id": "node/1288080058",
+    "kind": "public_building",
+    "amenity": "police",
+    "name": "17 пост"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     68.3791983,
+     40.5701231
+    ]
+   },
+   "properties": {
+    "osm_id": "node/6776020285",
+    "kind": "public_building",
+    "amenity": "police",
+    "name": "Пост"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     68.4016476,
+     40.5509393
+    ]
+   },
+   "properties": {
+    "osm_id": "node/9487675358",
+    "kind": "public_building",
+    "amenity": "police",
+    "name": "Akaltyn District Police station"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     68.4012087,
+     40.5520474
+    ]
+   },
+   "properties": {
+    "osm_id": "node/9487675362",
+    "kind": "public_building",
+    "amenity": "townhall",
+    "name": "Oqoltin tumani Jinoiy ishlar bo'yicha sud"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     68.5452514,
+     40.6669433
+    ]
+   },
+   "properties": {
+    "osm_id": "node/10567197345",
+    "kind": "clinic",
+    "amenity": "doctors",
+    "name": "Invivo"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     68.2074487,
+     40.4156087
+    ]
+   },
+   "properties": {
+    "osm_id": "node/11829826508",
+    "kind": "public_building",
+    "amenity": "police",
+    "name": "Post GAI"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     68.4047197,
+     40.5475507
+    ]
+   },
+   "properties": {
+    "osm_id": "way/436194269",
+    "kind": "public_building",
+    "amenity": "townhall",
+    "name": "Oqoltin tumani hokimligi"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     68.1709205,
+     40.337901
+    ]
+   },
+   "properties": {
+    "osm_id": "way/436194272",
+    "kind": "public_building",
+    "amenity": "townhall",
+    "name": "Sardoba tumani hokimligi"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     68.1836736,
+     40.3419537
+    ]
+   },
+   "properties": {
+    "osm_id": "way/543943907",
+    "kind": "school",
+    "amenity": "school",
+    "name": "Sardoba tumani sport maktabi"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     68.4011324,
+     40.5418234
+    ]
+   },
+   "properties": {
+    "osm_id": "way/624345531",
+    "kind": "school",
+    "amenity": "school",
+    "name": "Oqoltin tumani 3-maktab"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     68.1778943,
+     40.669183
+    ]
+   },
+   "properties": {
+    "osm_id": "way/700353944",
+    "kind": "hospital",
+    "amenity": "hospital",
+    "name": ""
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     68.3884227,
+     40.3871128
+    ]
+   },
+   "properties": {
+    "osm_id": "way/859676313",
+    "kind": "school",
+    "amenity": "college",
+    "name": ""
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     68.5240821,
+     40.4996006
+    ]
+   },
+   "properties": {
+    "osm_id": "way/999963788",
+    "kind": "kindergarten",
+    "amenity": "kindergarten",
+    "name": ""
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     68.3849828,
+     40.3917697
+    ]
+   },
+   "properties": {
+    "osm_id": "way/999973029",
+    "kind": "kindergarten",
+    "amenity": "kindergarten",
+    "name": ""
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     68.3866149,
+     40.3916308
+    ]
+   },
+   "properties": {
+    "osm_id": "way/999973031",
+    "kind": "school",
+    "amenity": "school",
+    "name": "Sardoba tuman ixtisoslashtirilgan maktabi"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     68.1629715,
+     40.4381532
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1002879012",
+    "kind": "community_centre",
+    "amenity": "community_centre",
+    "name": "Do'stlik tumani 9-son \"Marjon\" madaniyat markazi"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     68.5560949,
+     40.3014313
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1012830734",
+    "kind": "school",
+    "amenity": "school",
+    "name": "Xovos tumani 26-maktab"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     68.1888565,
+     40.6145424
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1030180088",
+    "kind": "kindergarten",
+    "amenity": "kindergarten",
+    "name": "\"Boychechak\" bog'chasi"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     68.19153,
+     40.6164784
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1030180089",
+    "kind": "school",
+    "amenity": "school",
+    "name": "Mirzacho'l tumani 4-maktab"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     68.1908881,
+     40.6151696
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1030180090",
+    "kind": "school",
+    "amenity": "school",
+    "name": "Mirzacho'l tumani 12-maktab"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     68.5333457,
+     40.6702922
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1049923750",
+    "kind": "school",
+    "amenity": "college",
+    "name": ""
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     68.564037,
+     40.6540703
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1049939174",
+    "kind": "kindergarten",
+    "amenity": "kindergarten",
+    "name": ""
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     68.5422736,
+     40.6563561
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1050178139",
+    "kind": "hospital",
+    "amenity": "hospital",
+    "name": ""
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     68.5371179,
+     40.6602999
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1056802644",
+    "kind": "kindergarten",
+    "amenity": "kindergarten",
+    "name": ""
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     68.4086861,
+     40.5509263
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1116620606",
+    "kind": "school",
+    "amenity": "school",
+    "name": "Oqoltin tumani 2-maktab"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     68.5841598,
+     40.6614435
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1232166826",
+    "kind": "school",
+    "amenity": "school",
+    "name": ""
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     68.6204206,
+     40.6243569
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1232193118",
+    "kind": "school",
+    "amenity": "school",
+    "name": ""
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     68.5924872,
+     40.6091289
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1232456602",
+    "kind": "school",
+    "amenity": "school",
+    "name": ""
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     68.5422901,
+     40.6562234
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1232620193",
+    "kind": "clinic",
+    "amenity": "clinic",
+    "name": "Поликлиника"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     68.51991,
+     40.5991766
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1232972784",
+    "kind": "school",
+    "amenity": "school",
+    "name": ""
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     68.5246135,
+     40.6643173
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1233543738",
+    "kind": "school",
+    "amenity": "school",
+    "name": ""
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     68.4440404,
+     40.6607632
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1234011628",
+    "kind": "school",
+    "amenity": "school",
+    "name": ""
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     68.4375788,
+     40.6632056
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1234012987",
+    "kind": "school",
+    "amenity": "school",
+    "name": ""
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     68.4373249,
+     40.6382608
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1234022431",
+    "kind": "school",
+    "amenity": "school",
+    "name": ""
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     68.392421,
+     40.6606407
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1234239371",
+    "kind": "school",
+    "amenity": "school",
+    "name": ""
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     68.5044663,
+     40.6407541
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1234318179",
+    "kind": "school",
+    "amenity": "school",
+    "name": ""
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     68.5391901,
+     40.6302185
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1234716351",
+    "kind": "school",
+    "amenity": "school",
+    "name": ""
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     68.5077917,
+     40.5017243
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1262133830",
+    "kind": "school",
+    "amenity": "school",
+    "name": "Oqoltin tumani 17-maktab"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     68.3258946,
+     40.5836469
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1262133831",
+    "kind": "school",
+    "amenity": "college",
+    "name": "Oqoltin tuman 1-son texnikumi"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     68.2395683,
+     40.6102403
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1262133832",
+    "kind": "school",
+    "amenity": "school",
+    "name": "Oqoltin tumani 7-maktab"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     68.3162899,
+     40.4968278
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1262133833",
+    "kind": "school",
+    "amenity": "school",
+    "name": "Oqoltin tumani 8-maktab IDUM"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     68.5689771,
+     40.3984546
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1262133834",
+    "kind": "school",
+    "amenity": "school",
+    "name": "Mirzaobod tumani 32-maktab"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     68.5704497,
+     40.5018366
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1312151005",
+    "kind": "school",
+    "amenity": "school",
+    "name": "Mirzaobod tumani 11-maktab"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     68.5659434,
+     40.5003191
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1312197334",
+    "kind": "kindergarten",
+    "amenity": "kindergarten",
+    "name": "5-sonli maktabgacha ta'lim muassasasi"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     68.4807465,
+     40.4133996
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1437033922",
+    "kind": "school",
+    "amenity": "school",
+    "name": "Mirzaobod tumani 17-maktab"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     68.5814203,
+     40.5000956
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1437035366",
+    "kind": "school",
+    "amenity": "school",
+    "name": "Mirzaobod tumani 33-maktab"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     68.5849927,
+     40.4993101
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1437035368",
+    "kind": "school",
+    "amenity": "school",
+    "name": "Mirzaobod tumani 10-maktab"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     68.5863093,
+     40.501985
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1437035568",
+    "kind": "school",
+    "amenity": "college",
+    "name": "Mirzaobod tuman texnikumi"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     68.5951885,
+     40.4942702
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1437035804",
+    "kind": "school",
+    "amenity": "school",
+    "name": "Mirzaobod tumani 27-maktab"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     68.515929,
+     40.4939364
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1437044998",
+    "kind": "school",
+    "amenity": "school",
+    "name": "Mirzaobod tumani 29-maktab"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     68.5165643,
+     40.4941929
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1437044999",
+    "kind": "school",
+    "amenity": "school",
+    "name": "Mirzaobod tuman ixtisoslashtirilgan maktabi"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     68.4978474,
+     40.4722133
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1437045205",
+    "kind": "school",
+    "amenity": "school",
+    "name": "Mirzaobod tumani 30-maktab"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     68.4792721,
+     40.4136125
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1437046622",
+    "kind": "school",
+    "amenity": "school",
+    "name": "Mirzaobod tumani 28-maktab"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     68.5247587,
+     40.5064993
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1437114882",
+    "kind": "school",
+    "amenity": "school",
+    "name": "Oqoltin tumani 6-maktab"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     68.4792946,
+     40.4816746
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1437115777",
+    "kind": "school",
+    "amenity": "school",
+    "name": "Oqoltin tumani 17-maktab Ittifoq filiali"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     68.4307941,
+     40.4337074
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1437116935",
+    "kind": "school",
+    "amenity": "school",
+    "name": "Oqoltin tumani 13-maktab"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     68.4119606,
+     40.451944
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1437117969",
+    "kind": "school",
+    "amenity": "school",
+    "name": "Oqoltin tumani 18-maktab"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     68.430108,
+     40.4964181
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1437118567",
+    "kind": "school",
+    "amenity": "school",
+    "name": "Oqoltin tumani 14-maktab"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     68.4604311,
+     40.5419387
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1437119529",
+    "kind": "school",
+    "amenity": "school",
+    "name": "Oqoltin tumani 16-maktab"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     68.4326211,
+     40.5812102
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1437120924",
+    "kind": "school",
+    "amenity": "school",
+    "name": "Oqoltin tumani 2-maktab Sangzor filiali"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     68.3968288,
+     40.5716769
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1437121213",
+    "kind": "school",
+    "amenity": "school",
+    "name": "Oqoltin tumani 5-maktab Chilangar filiali"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     68.4119238,
+     40.5494386
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1437122884",
+    "kind": "school",
+    "amenity": "school",
+    "name": "Oqoltin tuman ixtisoslashtirilgan maktabi"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     68.4094526,
+     40.5422634
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1437126356",
+    "kind": "school",
+    "amenity": "school",
+    "name": "Oqoltin tumani 1-maktab"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     68.4075978,
+     40.5424193
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1437126357",
+    "kind": "school",
+    "amenity": "school",
+    "name": "Oqoltin tumani 7-son Bolalar musiqa va san'at maktabi"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     68.4146637,
+     40.5385177
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1437127297",
+    "kind": "school",
+    "amenity": "college",
+    "name": "Oqoltin tuman 3-son texnikumi"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     68.3285063,
+     40.5833294
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1437128623",
+    "kind": "school",
+    "amenity": "school",
+    "name": "Oqoltin tumani 5-maktab"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     68.3200102,
+     40.5865954
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1437132174",
+    "kind": "school",
+    "amenity": "school",
+    "name": "Oqoltin tumani 4-maktab"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     68.3230976,
+     40.5800352
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1437133597",
+    "kind": "school",
+    "amenity": "school",
+    "name": "Oqoltin tumani 15-maktab"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     68.2404532,
+     40.6111603
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1437135267",
+    "kind": "school",
+    "amenity": "school",
+    "name": "Oqoltin tuman 12-maktab"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     68.201029,
+     40.5268763
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1437136242",
+    "kind": "school",
+    "amenity": "school",
+    "name": "Oqoltin tumani 11-maktab"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     68.2094351,
+     40.5255054
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1437136921",
+    "kind": "school",
+    "amenity": "school",
+    "name": "Oqoltin tumani 9-maktab"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     68.3156677,
+     40.4961594
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1437140546",
+    "kind": "school",
+    "amenity": "school",
+    "name": "Oqoltin tumani 10-maktab"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     68.2733134,
+     40.4328783
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1437142852",
+    "kind": "school",
+    "amenity": "school",
+    "name": "Sardoba tumani 8-maktab"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     68.2746842,
+     40.4293869
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1437143622",
+    "kind": "school",
+    "amenity": "school",
+    "name": "Sardoba tumani 2-maktab"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     68.3850136,
+     40.3967613
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1437144661",
+    "kind": "school",
+    "amenity": "school",
+    "name": "Sardoba tumani 22-maktab"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     68.3831818,
+     40.3918104
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1437145953",
+    "kind": "school",
+    "amenity": "school",
+    "name": "Sardoba tumani 13-maktab"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     68.3938166,
+     40.3818779
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1437146987",
+    "kind": "school",
+    "amenity": "school",
+    "name": "Sardoba tuman 16-maktab"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     68.3977048,
+     40.382404
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1437146988",
+    "kind": "school",
+    "amenity": "school",
+    "name": "Sardoba tumani 20-maktab"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     68.4203342,
+     40.305844
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1437148488",
+    "kind": "school",
+    "amenity": "school",
+    "name": "Sardoba tumani 15-maktab filiali"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     68.4154195,
+     40.3027688
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1437148489",
+    "kind": "school",
+    "amenity": "school",
+    "name": "Sardoba tumani 15-maktab"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     68.4171642,
+     40.3019131
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1437148490",
+    "kind": "school",
+    "amenity": "school",
+    "name": "Sardoba tumani 4-maktab"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     68.2604087,
+     40.3539134
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1437155029",
+    "kind": "school",
+    "amenity": "school",
+    "name": "Sardoba tumani 11-maktab"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     68.277458,
+     40.3914333
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1437155259",
+    "kind": "school",
+    "amenity": "school",
+    "name": "Sardoba tumani 10-maktab"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     68.2103613,
+     40.3872043
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1437155799",
+    "kind": "school",
+    "amenity": "school",
+    "name": "Sardoba tumani 9-maktab"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     68.1863281,
+     40.3470775
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1438932642",
+    "kind": "school",
+    "amenity": "college",
+    "name": "Sardoba tuman 1-son texnikumi"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     68.1644189,
+     40.3558893
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1439196541",
+    "kind": "school",
+    "amenity": "school",
+    "name": "Sardoba tumani 19-maktab"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     68.1867357,
+     40.3407639
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1439610251",
+    "kind": "school",
+    "amenity": "school",
+    "name": "Sardoba tumani 6-maktab"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     68.1827605,
+     40.341319
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1439876293",
+    "kind": "school",
+    "amenity": "school",
+    "name": "Sardoba tumani 21-maktab"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     68.179804,
+     40.3382958
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1440223176",
+    "kind": "school",
+    "amenity": "school",
+    "name": "Sardoba tumani 14-maktab"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     68.1770901,
+     40.3364285
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1440487011",
+    "kind": "school",
+    "amenity": "school",
+    "name": "Sardoba tumani 12-maktab"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     68.1771559,
+     40.3376401
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1440854958",
+    "kind": "school",
+    "amenity": "school",
+    "name": "Sardoba tumani 9-son Bolalar musiqa va sa'nat maktabi"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     68.5098296,
+     40.3042959
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1442406348",
+    "kind": "school",
+    "amenity": "school",
+    "name": "Xovos tumani 24-maktab"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     68.596094,
+     40.305114
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1442407865",
+    "kind": "school",
+    "amenity": "school",
+    "name": "Xovos tumani 10-maktab"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     68.3146228,
+     40.4954594
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1446891928",
+    "kind": "school",
+    "amenity": "school",
+    "name": "Oqoltin tuman 2-son texnikumi"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     68.4048187,
+     40.5433319
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1532763551",
+    "kind": "school",
+    "amenity": "school",
+    "name": "Oqoltin tumani sport maktabi"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     68.460295,
+     40.5102609
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1532774053",
+    "kind": "school",
+    "amenity": "school",
+    "name": "Oqoltin tumani 17-maktab Sirg'ali filiali"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     68.1697181,
+     40.6657054
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1566836639",
+    "kind": "school",
+    "amenity": "school",
+    "name": "Mirzacho'l tumani 1-maktab"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     68.1757128,
+     40.6664803
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1566836641",
+    "kind": "school",
+    "amenity": "school",
+    "name": "Mirzacho'l tumani 2-maktab"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     68.1548375,
+     40.6671939
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1566840750",
+    "kind": "school",
+    "amenity": "school",
+    "name": "Mirzacho'l tumani 3-maktab"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     68.1793602,
+     40.667772
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1566843274",
+    "kind": "school",
+    "amenity": "school",
+    "name": "Mirzacho'l tumani 18-maktab"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     68.1778254,
+     40.6673486
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1566843275",
+    "kind": "school",
+    "amenity": "school",
+    "name": "Mirzacho'l tumani 20-maktab"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     68.1606766,
+     40.6605167
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1566848558",
+    "kind": "school",
+    "amenity": "school",
+    "name": "Mirzacho'l tumani 10-maktab"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     68.1575056,
+     40.6649736
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1566854536",
+    "kind": "school",
+    "amenity": "school",
+    "name": "Mirzacho'l tumani 5-maktab"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     68.1605877,
+     40.6690398
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1566864062",
+    "kind": "school",
+    "amenity": "college",
+    "name": "Mirzacho'l tuman 1-son texnikumi"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     68.1548023,
+     40.6658511
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1566864064",
+    "kind": "school",
+    "amenity": "college",
+    "name": "Mirzacho'l tuman 2-son texnikumi"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     68.1638316,
+     40.4401366
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1567066960",
+    "kind": "school",
+    "amenity": "school",
+    "name": "Doʻstlik tumani 5-maktab"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     68.1631453,
+     40.4398559
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1567066961",
+    "kind": "school",
+    "amenity": "school",
+    "name": "Doʻstlik tumani 12-maktab"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     68.1694547,
+     40.6637881
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1567118730",
+    "kind": "school",
+    "amenity": "school",
+    "name": "Mirzacho'l tumani 13-son bolalar musiqa va san'at maktabi"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     68.1705539,
+     40.6634321
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1567347058",
+    "kind": "community_centre",
+    "amenity": "community_centre",
+    "name": "Mirzacho'l tumani 27-son madaniyat markazi"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     68.167989,
+     40.6634963
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1567347059",
+    "kind": "public_building",
+    "amenity": "townhall",
+    "name": "Mirzacho'l tumani hokimligi"
+   }
+  }
+ ]
+}
