@@ -20,7 +20,8 @@ import numpy as np
 from pyproj import Transformer
 from scipy.ndimage import distance_transform_edt, label
 from scipy.spatial import cKDTree
-from shapely.geometry import LineString, MultiLineString
+from shapely import STRtree
+from shapely.geometry import LineString, MultiLineString, Point
 
 from src.common import paths
 from src.safety.flood_source import FloodMask, load_flood_mask
@@ -45,11 +46,14 @@ class SafetyIndex:
     dist_to_flood_m: np.ndarray
     places: gpd.GeoDataFrame  # EPSG:32642, with status columns
     graph: nx.Graph
-    node_xy: np.ndarray = field(repr=False)
-    node_ids: list = field(repr=False)
-    routable_tree: cKDTree = field(repr=False)
-    routable_nodes: list = field(repr=False)
     safe_node_to_place: dict = field(repr=False)
+    # shortest road distance (m) and path from the nearest safe place to every routable node
+    dist_to_safe: dict = field(repr=False, default_factory=dict)
+    path_to_safe: dict = field(repr=False, default_factory=dict)
+    # road segments whose both ends are routable, for snapping a query point onto a road
+    edge_lines: list = field(repr=False, default_factory=list)
+    edge_nodes: list = field(repr=False, default_factory=list)
+    edge_tree: STRtree | None = field(repr=False, default=None)
     removed_edges: int = 0
 
     # ---------- raster lookups ----------
@@ -68,7 +72,7 @@ class SafetyIndex:
 
     def distance_to_flood(self, x: float, y: float) -> float | None:
         rc = self._pixel(x, y)
-        if rc is None or self.mask.data[rc] == 255:
+        if rc is None or self.mask.data[rc] == 255 or not np.isfinite(self.dist_to_flood_m[rc]):
             return None
         return float(self.dist_to_flood_m[rc])
 
@@ -85,35 +89,36 @@ class SafetyIndex:
             "provisional_mask": self.mask.provisional,
             "route": None,
         }
-        route = self.route_from(x, y)
-        if route:
-            result["route"] = route
+        if value != 255:  # no flood assessment outside the pilot area, so no route either
+            result["route"] = self.route_from(x, y)
         return result
 
     def route_from(self, x: float, y: float) -> dict | None:
-        if not self.safe_node_to_place:
+        """Snap (x, y) onto the nearest dry road segment that leads to a safe place, then follow
+        the precomputed shortest path from that segment's better end to the nearest safe place."""
+        if not self.safe_node_to_place or self.edge_tree is None:
             return None
-        dist, idx = self.routable_tree.query([x, y])
-        start = self.routable_nodes[idx]
-        try:
-            length, path = nx.multi_source_dijkstra(
-                self.graph, set(self.safe_node_to_place), target=start, weight="length"
-            )
-        except nx.NetworkXNoPath:
-            return None
-        path = path[::-1]  # from the user to the safe place
+        pt = Point(x, y)
+        i = int(self.edge_tree.nearest(pt))
+        seg, (u, v) = self.edge_lines[i], self.edge_nodes[i]
+        on_road = seg.interpolate(seg.project(pt))
+        to_road = pt.distance(on_road)
+        via = min((u, v), key=lambda n: on_road.distance(Point(n)) + self.dist_to_safe[n])
+        length = on_road.distance(Point(via)) + self.dist_to_safe[via]
+        # paths are stored from the safe place to each node; reverse to go from the user
+        path = [(on_road.x, on_road.y)] + self.path_to_safe[via][::-1]
         place = self.places.loc[self.safe_node_to_place[path[-1]]]
         lons, lats = TO_LATLON.transform([n[0] for n in path], [n[1] for n in path])  # nodes are (x, y)
         plon, plat = TO_LATLON.transform(place.geometry.x, place.geometry.y)
         return {
-            "to_road_m": round(float(dist)),
+            "to_road_m": round(float(to_road)),
             "road_km": round(length / 1000, 2),
             "line_latlon": list(zip(lats, lons)),
             "place": {
                 "name": place["name"] or place["kind"].replace("_", " ").title(),
                 "kind": place["kind"],
                 "lat": plat, "lon": plon,
-                "distance_to_flood_m": None if np.isnan(place["dist_to_flood_m"]) else round(place["dist_to_flood_m"]),
+                "distance_to_flood_m": None if not np.isfinite(place["dist_to_flood_m"]) else round(place["dist_to_flood_m"]),
             },
         }
 
@@ -159,12 +164,18 @@ def build_index() -> SafetyIndex:
     mask = load_flood_mask()
     solid = _solid_flood(mask.data)
     # distance (m) from every pixel to the nearest solid flood patch; 10 m pixels
-    dist = distance_transform_edt(~solid) * abs(mask.transform.a)
+    if solid.any():
+        dist = distance_transform_edt(~solid) * abs(mask.transform.a)
+    else:  # no flood patch large enough: distance to flood is undefined, every place counts as safe
+        dist = np.full(mask.data.shape, np.inf)
     safety_mask = np.where(mask.data == 255, 255, solid.astype("uint8"))
 
-    def flood_at(x, y):
+    def pixel_of(x, y):
         col, row = ~mask.transform * (x, y)
-        row, col = int(row), int(col)
+        return int(np.floor(row)), int(np.floor(col))
+
+    def flood_at(x, y):
+        row, col = pixel_of(x, y)
         h, w = safety_mask.shape
         return int(safety_mask[row, col]) if 0 <= row < h and 0 <= col < w else 255
 
@@ -181,12 +192,11 @@ def build_index() -> SafetyIndex:
     statuses, dists, snap = [], [], []
     for geom in places.geometry:
         value = flood_at(geom.x, geom.y)
-        col, row = ~mask.transform * (geom.x, geom.y)
         if value == 255:
             statuses.append("outside_area")
             dists.append(np.nan)
         else:
-            d = float(dist[int(row), int(col)])
+            d = float(dist[pixel_of(geom.x, geom.y)])
             dists.append(d)
             statuses.append("flooded" if value == 1 else ("near_flood" if d < SAFE_BUFFER_M else "safe"))
         snap.append(tree_all.query([geom.x, geom.y]))
@@ -205,17 +215,22 @@ def build_index() -> SafetyIndex:
     for idx, node in zip(safe.index, safe["node"]):
         safe_node_to_place.setdefault(node, idx)
 
-    # start points: nodes in a component that contains at least one safe place
-    routable = set()
-    for comp in nx.connected_components(graph):
-        if any(n in safe_node_to_place for n in comp):
-            routable |= comp
-    routable_nodes = list(routable) or node_ids
+    # one Dijkstra from all safe places at once gives every node its nearest safe place by road;
+    # nodes it reaches are the routable ones, and their edges are where a query may snap to
+    dist_to_safe, path_to_safe, edge_lines, edge_nodes = {}, {}, [], []
+    if safe_node_to_place:
+        dist_to_safe, path_to_safe = nx.multi_source_dijkstra(graph, set(safe_node_to_place), weight="length")
+        for u, v in graph.edges:
+            if u in dist_to_safe and v in dist_to_safe:
+                edge_lines.append(LineString([u, v]))
+                edge_nodes.append((u, v))
     return SafetyIndex(
         mask=mask, dist_to_flood_m=dist, places=places, graph=graph,
-        node_xy=node_xy, node_ids=node_ids,
-        routable_tree=cKDTree(np.array(routable_nodes)), routable_nodes=routable_nodes,
-        safe_node_to_place=safe_node_to_place, removed_edges=removed,
+        safe_node_to_place=safe_node_to_place,
+        dist_to_safe=dist_to_safe, path_to_safe=path_to_safe,
+        edge_lines=edge_lines, edge_nodes=edge_nodes,
+        edge_tree=STRtree(edge_lines) if edge_lines else None,
+        removed_edges=removed,
     )
 
 

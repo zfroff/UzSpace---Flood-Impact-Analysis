@@ -1,0 +1,17 @@
+[Unit]
+Description=Sardoba flood lookup Telegram bot (aiogram, long polling)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=ubuntu
+WorkingDirectory=/opt/uzspace
+EnvironmentFile=/opt/uzspace/.env
+Environment=PYTHONUNBUFFERED=1
+Environment=MPLBACKEND=Agg
+ExecStart=/opt/uzspace/.venv/bin/python bot/bot.py
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
