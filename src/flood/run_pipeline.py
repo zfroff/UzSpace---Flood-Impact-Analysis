@@ -12,6 +12,7 @@ Steps (all areas/lengths in EPSG:32642, clipped to the pilot boundary):
   5. landcover -> flooded_by_landcover.csv (bonus: flooded ha per WorldCover class)
   6. terrain   -> terrain_check.csv (bonus: Copernicus DEM plausibility check; optional)
   6b. s2_crosscheck -> s2_crosscheck.csv (bonus: area-wide Sentinel-2 MNDWI agreement; report-only)
+  6c. benchmark -> benchmark_comparison.csv (bonus: vs Copernicus EMS GFM, same S1 pass; report-only)
   7. report    -> summary_metrics.csv
 Parameters come from config/params.yaml (tuned on the 10 dev points only).
 """
@@ -20,7 +21,7 @@ from __future__ import annotations
 import time
 
 from src.common import paths as P
-from src.flood import check_outputs, confidence, detect, exposure, io, landcover, priority, report, s2_crosscheck, terrain, validate
+from src.flood import benchmark, check_outputs, confidence, detect, exposure, io, landcover, priority, report, s2_crosscheck, terrain, validate
 
 
 def main() -> dict:
@@ -54,6 +55,10 @@ def main() -> dict:
         step("s2_crosscheck", lambda p: s2_crosscheck.run(p, make_figure=False))
     except Exception as e:  # noqa: BLE001
         print(f"[s2_crosscheck] skipped: {e}")
+    try:  # optional, report-only: Copernicus EMS GFM flood extent for the same S1 pass
+        step("benchmark", benchmark.run)
+    except Exception as e:  # noqa: BLE001
+        print(f"[benchmark] skipped: {e}")
     report.write_summary(metrics, diag)
     print(f"[report] summary_metrics.csv written")
     chk = check_outputs.run(params)
