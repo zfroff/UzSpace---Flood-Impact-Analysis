@@ -1,0 +1,7 @@
+[Unit]
+Description=Pull the deployed branch and restart the web demo if it changed
+
+[Service]
+Type=oneshot
+User=ubuntu
+ExecStart=/bin/bash /opt/uzspace/deploy/update.sh __BRANCH__

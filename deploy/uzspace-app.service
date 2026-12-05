@@ -1,0 +1,13 @@
+[Unit]
+Description=Sardoba flood impact web demo (Streamlit)
+After=network.target
+
+[Service]
+User=ubuntu
+WorkingDirectory=/opt/uzspace
+ExecStart=/opt/uzspace/.venv/bin/streamlit run app/streamlit_app.py --server.port 8501 --server.address 127.0.0.1 --server.headless true --browser.gatherUsageStats false
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target
