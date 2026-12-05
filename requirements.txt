@@ -1,0 +1,11 @@
+numpy>=2.4
+pandas>=3.1
+scipy>=1.17
+rasterio>=1.4.4
+geopandas>=1.2
+pyogrio>=0.13
+shapely>=2.2
+pyproj>=3.7
+matplotlib>=3.11
+scikit-image>=0.26
+folium>=1.0
