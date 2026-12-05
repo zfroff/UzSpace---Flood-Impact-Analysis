@@ -273,11 +273,12 @@ def _reason(c: dict, nb: tuple[float, float, float], near_road: tuple[str, float
             f"(-3 to -2 dB, below the flood threshold) beside {near_road[0]}; check if the road was wet or flooded")
 
 
-def run(params: dict | None = None) -> dict:
+def run(params: dict | None = None, sar: dict | None = None) -> dict:
     params = params or io.load_params()
     flood, valid = io.read_flood_mask()
     transform = io.grid_profile()["transform"]
-    sar = detect.load_sar(params)
+    sar = sar if sar is not None else detect.load_sar(params)
+    perm_water = io.read_uint8(P.PERMANENT_WATER)[0] == 1
     d_vv = sar["post_vv"] - sar["pre_vv"]
     post_vv = sar["post_vv"]
 
@@ -292,7 +293,7 @@ def run(params: dict | None = None) -> dict:
 
     cands = (_road_candidates(samples) + _cropland_candidates(flood, cropland)
              + _settlement_candidates(flood, built, valid)
-             + _uncertain_candidates(flood, valid, d_vv, post_vv, roads, transform))
+             + _uncertain_candidates(flood, valid & ~perm_water, d_vv, post_vv, roads, transform))
     vmax = {t: max([c["value"] for c in cands if c["type"] == t] or [1]) for t in TYPE_WEIGHT}
     for c in cands:
         c["score"] = TYPE_WEIGHT[c["type"]] * math.sqrt(c["value"] / vmax[c["type"]])

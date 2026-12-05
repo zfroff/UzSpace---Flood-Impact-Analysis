@@ -28,10 +28,18 @@ def load_params() -> dict:
 
 
 @lru_cache(maxsize=None)
-def grid_profile() -> dict:
-    """Profile of the data pack grid (taken from the pre-event VV raster)."""
+def _grid_profile() -> dict:
     with rasterio.open(P.PRE_VV) as r:
         return r.profile.copy()
+
+
+def grid_profile() -> dict:
+    """Profile of the data pack grid (taken from the pre-event VV raster).
+
+    Returns a fresh copy on every call: callers .update() it for writing, and a shared
+    cached dict would leak dtype/nodata changes (uint8 / 255) into every later caller.
+    """
+    return _grid_profile().copy()
 
 
 def read_float(path: Path) -> np.ndarray:

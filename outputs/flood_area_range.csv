@@ -1,0 +1,10 @@
+metric,value,unit,notes
+area_high_confidence_ha,5085.2,ha,final mask AND dVV < -5 dB AND post VV < -17 dB AND dVH < -3 dB (class 3)
+area_likely_ha,10230.3,ha,final flood mask total (classes 2+3) = flood_mask.tif == 1
+area_possible_extra_ha,1596.7,ha,"outside the final mask but meets relaxed rule dVV < -2, post VV < -14, dVH < 0 dB, patch >= 20 px (class 1)"
+conservative_estimate_ha,5085.2,ha,high-confidence pixels only (lower bound)
+headline_estimate_ha,10230.3,ha,final flood mask; the number reported in summary_metrics.csv
+liberal_estimate_ha,11827.0,ha,final mask + possible band (upper bound)
+cropland_conservative_ha,2718.2,ha,cropland_mask_2020 == 1 inside the conservative extent
+cropland_headline_ha,5307.0,ha,cropland_mask_2020 == 1 inside the headline (final) extent
+cropland_liberal_ha,6229.4,ha,cropland_mask_2020 == 1 inside the liberal extent

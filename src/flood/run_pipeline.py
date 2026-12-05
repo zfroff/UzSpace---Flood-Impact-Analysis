@@ -8,6 +8,7 @@ Steps (all areas/lengths in EPSG:32642, clipped to the pilot boundary):
                   exposed_roads.gpkg, exposed_roads_by_class.csv
   3. validate  -> validation_results.csv (+ validation_details.csv)
   4. priority  -> priority_locations.csv / .geojson
+  4b. confidence -> flood_confidence.tif, flood_area_range.csv (high / likely / possible)
   5. landcover -> flooded_by_landcover.csv (bonus: flooded ha per WorldCover class)
   6. terrain   -> terrain_check.csv (bonus: Copernicus DEM plausibility check; optional)
   7. report    -> summary_metrics.csv
@@ -18,7 +19,7 @@ from __future__ import annotations
 import time
 
 from src.common import paths as P
-from src.flood import detect, exposure, io, landcover, priority, report, terrain, validate
+from src.flood import check_outputs, confidence, detect, exposure, io, landcover, priority, report, terrain, validate
 
 
 def main() -> dict:
@@ -41,7 +42,8 @@ def main() -> dict:
     step("detect", lambda p: detect.run(p, sar=sar))
     metrics = step("exposure", exposure.run)
     diag = step("validate", lambda p: validate.run(p, sar=sar))["counts"]
-    step("priority", priority.run)
+    step("priority", lambda p: priority.run(p, sar=sar))
+    step("confidence", lambda p: confidence.run(p, sar=sar))
     lc = step("landcover", landcover.run)
     try:  # optional: needs a one-off GLO-30 download (cached in data/extra/)
         step("terrain", lambda p: terrain.run(p, make_figures=False))
@@ -49,6 +51,8 @@ def main() -> dict:
         print(f"[terrain] skipped: {e}")
     report.write_summary(metrics, diag)
     print(f"[report] summary_metrics.csv written")
+    chk = check_outputs.run(params)
+    print(f"[check] {chk['passed']} checks passed, {len(chk['failed'])} failed {chk['failed'] or ''}")
     print(f"All outputs in {P.OUTPUT_DIR} ({time.time() - t0:.1f}s total)")
     return {**metrics, **diag, **lc}
 
