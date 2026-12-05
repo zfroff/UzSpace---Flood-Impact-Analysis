@@ -9,6 +9,9 @@ Sentinel-1A radar from **2020-04-23** (before) and **2020-05-05** (after) to map
 potentially exposed cropland and roads inside the pilot boundary. It is a 24-hour hackathon build. The spec is
 `Flood Impact Analysis.pdf` (challenge brief) plus `data/uzspace_ch1_sardoba_flood_pack/README.md`.
 
+**How we're judged:** read `docs/JUDGING.md` before starting work. It holds the jury rubric, the demo-gate rule,
+the README must-haves, the pitch/video format and what never to claim. It applies to every branch.
+
 ## Team workflow
 
 Two people build in parallel, each on their own branch. Several agent sessions may run on the same machine at once.
