@@ -91,9 +91,9 @@ def detect(params: dict, sar: dict[str, np.ndarray] | None = None) -> dict[str, 
     return {"flood": flood, "valid": valid, "d_vv": d_vv, "d_vh": d_vh, **sar}
 
 
-def run(params: dict | None = None) -> dict:
+def run(params: dict | None = None, sar: dict[str, np.ndarray] | None = None) -> dict:
     params = params or io.load_params()
-    res = detect(params)
+    res = detect(params, sar)
     io.write_mask(P.OUT_FLOOD_MASK, res["flood"], res["valid"])
     area_ha = float(res["flood"].sum() * io.PIXEL_AREA_HA)
     print(f"flood_mask.tif written: {area_ha:,.1f} ha likely newly flooded")
