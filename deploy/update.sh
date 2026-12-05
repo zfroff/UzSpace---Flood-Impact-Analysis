@@ -19,4 +19,8 @@ if [ "$OLD_REQ" != "$NEW_REQ" ]; then
 fi
 
 sudo systemctl restart uzspace-app.service
+# the bot runs only once a token is configured and the unit is enabled
+if systemctl is-enabled --quiet uzspace-bot.service 2>/dev/null; then
+  sudo systemctl restart uzspace-bot.service
+fi
 echo "$(date -Is) deployed $(git log --oneline -1)"
