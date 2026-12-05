@@ -22,7 +22,7 @@ figures are in `notebooks/figures/`.
 | Validation sample (36 points) | 10 detected · 0 false positive · 4 missed · 14 correct non-flood · 8 uncertain | a sample check, not area-wide accuracy |
 | Area-wide agreement with Sentinel-2 (§5b) | 94 % of SAR flood is also new water in S2; IoU 0.64 (0.85 in the main flood body) | over the 86 % of the AOI clear on both S2 dates |
 
-One connected body of **7,654 ha (73 %)** covers the outflow plain in the north-east of the AOI. The rest is about
+One connected body of **7,445 ha (73 %)** covers the outflow plain in the north-east of the AOI. The rest is about
 900 smaller patches, mostly single fields, scattered towards the south-west.
 
 Major roads under water: trunk **A373a** (Tashkent–Jizzakh road, about 1.9 km including the carriageway pair),
@@ -274,6 +274,8 @@ Figure: `notebooks/figures/05_s2_crosscheck.png`.
   could still be irrigation rather than flood water. DEV-01 shows that some of them are real flood.
 - **Smooth dry surfaces (asphalt, runways, calm bare soil).** They are dark on both dates, so the decrease rule
   rejects them.
+- **Permanent water mask is conservative.** 279 ha inside `permanent_water_mask == 1`, mostly small water bodies
+  in the north-east plain, would pass the full flood rule. By the brief's rule it is excluded, so the total leaves it out.
 - **Radar shadow and layover.** Negligible on this flat plain: the flooded land spans only about 14 m of elevation.
 - **Shallow or rough water near −15 dB.** The main source of area uncertainty, about ±10 % per dB (§4).
 - **Timing.** The flood is mapped on 5 May, 4 days after the breach, so it is not the peak. The 1-day S2/S1 gap
