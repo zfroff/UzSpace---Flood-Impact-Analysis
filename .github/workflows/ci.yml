@@ -1,0 +1,38 @@
+name: CI
+
+on:
+  push:
+    branches: [main, dev, "feature/**"]
+  pull_request:
+    branches: [main, dev, "feature/**"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: .github/workflows/ci.yml
+
+      # Core libraries only (binary wheels on Linux). The data pack is git-ignored and not
+      # available here, so tests marked `data` skip; unit tests and the checks on the
+      # committed outputs/ run.
+      - name: Install test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install numpy pandas scipy rasterio geopandas pyogrio shapely pyproj pyyaml matplotlib pytest
+
+      - name: Run tests
+        run: pytest -q

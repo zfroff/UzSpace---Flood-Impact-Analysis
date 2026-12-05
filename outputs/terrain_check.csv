@@ -1,0 +1,15 @@
+metric,value,unit,notes
+elevation_p50_flooded,264.57,m,"Copernicus DEM GLO-30 (DSM), bilinear to 10 m"
+elevation_p05_flooded,262.13,m,
+elevation_p95_flooded,275.2,m,
+slope_p95_flooded,1.65,deg,
+elevation_p50_non_flooded_land,272.9,m,"Copernicus DEM GLO-30 (DSM), bilinear to 10 m"
+elevation_p05_non_flooded_land,266.07,m,
+elevation_p95_non_flooded_land,285.77,m,
+slope_p95_non_flooded_land,2.58,deg,
+flooded_area_checked,10230.3,ha,
+flooded_on_slope_gt_2deg,372.84,ha,3.64% of flooded area
+flooded_on_slope_gt_5deg,89.02,ha,0.87% of flooded area
+flooded_gt_3m_above_local_water,619.29,ha,6.05% of flooded area
+flooded_gt_5m_above_local_water,160.68,ha,1.57% of flooded area
+flooded_gt_10m_above_local_water,0.0,ha,0.00% of flooded area

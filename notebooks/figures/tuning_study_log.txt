@@ -1,0 +1,105 @@
+Loading rasters ...
+AOI valid px 8,761,254  land 8,534,262  permanent water 226,992 (2,270 ha)
+
+=== 1. Dev points (Lee 5x5 filtered), margins to the rule ===
+id     label         preVV postVV   dVV  preVH postVH   dVH  m_dVV m_post  wc crop
+DEV-01 flooded       -13.7  -17.0  -3.3  -16.3  -22.3  -6.0    0.3    2.0   40 1
+DEV-02 flooded       -11.0  -10.3   0.7  -19.1  -19.7  -0.6   -3.7   -4.7   40 1
+DEV-03 flooded       -10.9  -16.4  -5.5  -18.1  -24.3  -6.2    2.5    1.4   40 1
+DEV-04 flooded       -11.2  -16.8  -5.7  -17.6  -24.1  -6.5    2.7    1.8   40 1
+DEV-05 flooded       -11.3  -19.0  -7.7  -20.0  -24.1  -4.1    4.7    4.0   60 0
+DEV-06 non_flooded   -10.5   -6.9   3.7  -17.7  -17.6   0.0   -6.7   -8.1   40 1
+DEV-07 non_flooded    -5.4   -6.9  -1.5  -15.8  -14.6   1.3   -1.5   -8.1   40 1
+DEV-08 non_flooded   -12.2   -7.6   4.6  -19.6  -15.7   3.9   -7.6   -7.4   40 1
+DEV-09 non_flooded   -11.7   -7.5   4.2  -18.1  -17.6   0.5   -7.2   -7.5   40 1
+DEV-10 uncertain      -9.3   -8.7   0.6  -17.0  -13.6   3.4   -3.6   -6.3   40 1
+(m_dVV, m_post > 0 means the point passes that condition, value = margin in dB)
+
+=== 2. Unlabelled image statistics (Lee 5x5, AOI land, permanent water excluded) ===
+post VV: median -8.70, p5 -17.72, p1 -19.00
+dVV    : median +1.48, share increase 68.3%, share < -3 dB 16.1%
+post VV  Otsu -12.04  Kittler-Illingworth -14.55  GMM boundary -14.38 (water comp mean -17.12 sd 1.32 weight 0.146)
+dVV      Otsu -1.57  Kittler-Illingworth -3.13
+dVV among post VV < -15.0: n=1,149,132, Otsu -6.25, KI 0.39, share already dark before (dVV > -1): 3.4%
+
+Permanent water (n=226,992): post VV median -17.39, p90 -14.46, p95 -10.25; share < -15 dB 88.5%; post VH median -23.57, p95 -17.80
+Permanent water pre VV median -18.74
+
+=== 3. Speckle filter comparison (rule dVV<-3 & postVV<-15, perm excluded) ===
+none     no-min:   10571.8 ha  25597 patches | min20:    9922.8 ha  1395 patches | dev TP 3/5 FN 2 TN 4/4 FP 0 (uncertain mapped flooded: 0)
+lee5     no-min:   10619.4 ha   3016 patches | min20:   10521.2 ha   956 patches | dev TP 4/5 FN 1 TN 4/4 FP 0 (uncertain mapped flooded: 0)
+lee7     no-min:   10617.5 ha   2818 patches | min20:   10539.8 ha   814 patches | dev TP 4/5 FN 1 TN 4/4 FP 0 (uncertain mapped flooded: 0)
+median5  no-min:   10936.0 ha   2454 patches | min20:   10846.1 ha   990 patches | dev TP 4/5 FN 1 TN 4/4 FP 0 (uncertain mapped flooded: 0)
+
+=== 4. VH condition (Lee 5x5) ===
+dVH among VV-flagged px: median -4.98, p25 -6.41, p75 -3.55; share dVH > 0: 0.7%
+post VH among VV-flagged px: median -23.62
+VV only          10521.2 ha   956 patches | dev TP 4/5 FN 1 TN 4/4 FP 0 (uncertain mapped flooded: 0)  (100% of VV-only)
+dVH < +0         10438.0 ha   938 patches | dev TP 4/5 FN 1 TN 4/4 FP 0 (uncertain mapped flooded: 0)  (99% of VV-only)
+dVH < -1         10230.3 ha   921 patches | dev TP 4/5 FN 1 TN 4/4 FP 0 (uncertain mapped flooded: 0)  (97% of VV-only)
+dVH < -2          9680.4 ha   924 patches | dev TP 4/5 FN 1 TN 4/4 FP 0 (uncertain mapped flooded: 0)  (92% of VV-only)
+dVH < -3          8613.5 ha   976 patches | dev TP 4/5 FN 1 TN 4/4 FP 0 (uncertain mapped flooded: 0)  (82% of VV-only)
+dVH < -4          7010.3 ha   980 patches | dev TP 4/5 FN 1 TN 4/4 FP 0 (uncertain mapped flooded: 0)  (67% of VV-only)
+postVH < -20     10359.8 ha   936 patches | dev TP 4/5 FN 1 TN 4/4 FP 0 (uncertain mapped flooded: 0)  (98% of VV-only)
+postVH < -22      9156.0 ha   859 patches | dev TP 4/5 FN 1 TN 4/4 FP 0 (uncertain mapped flooded: 0)  (87% of VV-only)
+postVH < -24      3598.9 ha  1257 patches | dev TP 3/5 FN 2 TN 4/4 FP 0 (uncertain mapped flooded: 0)  (34% of VV-only)
+  VV only: on cropland 5,490 ha, elsewhere 5,032 ha
+  dVH<-1: on cropland 5,307 ha, elsewhere 4,923 ha
+  dVH median in patches >=10 ha: -5.20 | in patches <10 ha: -3.35; area in patches >=10 ha 9,170 ha
+
+=== 5. Minimum patch size (Lee 5x5) ===
+min    1 px ( 0.01 ha):   10619.4 ha  3016 patches | dev TP 4/5 FN 1 TN 4/4 FP 0 (uncertain mapped flooded: 0)
+min    5 px ( 0.05 ha):   10595.5 ha  1688 patches | dev TP 4/5 FN 1 TN 4/4 FP 0 (uncertain mapped flooded: 0)
+min   10 px ( 0.10 ha):   10570.6 ha  1317 patches | dev TP 4/5 FN 1 TN 4/4 FP 0 (uncertain mapped flooded: 0)
+min   20 px ( 0.20 ha):   10521.2 ha   956 patches | dev TP 4/5 FN 1 TN 4/4 FP 0 (uncertain mapped flooded: 0)
+min   50 px ( 0.50 ha):   10411.6 ha   611 patches | dev TP 4/5 FN 1 TN 4/4 FP 0 (uncertain mapped flooded: 0)
+min  100 px ( 1.00 ha):   10257.6 ha   396 patches | dev TP 4/5 FN 1 TN 4/4 FP 0 (uncertain mapped flooded: 0)
+min  200 px ( 2.00 ha):   10056.3 ha   251 patches | dev TP 4/5 FN 1 TN 4/4 FP 0 (uncertain mapped flooded: 0)
+
+=== 6. Sensitivity (Lee 5x5, min 20 px): area ha ===
+post\dVV      -2.0     -2.5     -3.0     -3.5     -4.0
+   -14.0     12015    11784    11431    10941    10272
+   -15.0     10906    10762    10521    10162     9640
+   -16.0      9411     9326     9177     8935     8566
+dev outcomes:
+  post<-14.0 dVV<-2.0: TP 4/5 FN 1 TN 4/4 FP 0 (uncertain mapped flooded: 0)
+  post<-14.0 dVV<-2.5: TP 4/5 FN 1 TN 4/4 FP 0 (uncertain mapped flooded: 0)
+  post<-14.0 dVV<-3.0: TP 4/5 FN 1 TN 4/4 FP 0 (uncertain mapped flooded: 0)
+  post<-14.0 dVV<-3.5: TP 3/5 FN 2 TN 4/4 FP 0 (uncertain mapped flooded: 0)
+  post<-14.0 dVV<-4.0: TP 3/5 FN 2 TN 4/4 FP 0 (uncertain mapped flooded: 0)
+  post<-15.0 dVV<-2.0: TP 4/5 FN 1 TN 4/4 FP 0 (uncertain mapped flooded: 0)
+  post<-15.0 dVV<-2.5: TP 4/5 FN 1 TN 4/4 FP 0 (uncertain mapped flooded: 0)
+  post<-15.0 dVV<-3.0: TP 4/5 FN 1 TN 4/4 FP 0 (uncertain mapped flooded: 0)
+  post<-15.0 dVV<-3.5: TP 3/5 FN 2 TN 4/4 FP 0 (uncertain mapped flooded: 0)
+  post<-15.0 dVV<-4.0: TP 3/5 FN 2 TN 4/4 FP 0 (uncertain mapped flooded: 0)
+  post<-16.0 dVV<-2.0: TP 4/5 FN 1 TN 4/4 FP 0 (uncertain mapped flooded: 0)
+  post<-16.0 dVV<-2.5: TP 4/5 FN 1 TN 4/4 FP 0 (uncertain mapped flooded: 0)
+  post<-16.0 dVV<-3.0: TP 4/5 FN 1 TN 4/4 FP 0 (uncertain mapped flooded: 0)
+  post<-16.0 dVV<-3.5: TP 3/5 FN 2 TN 4/4 FP 0 (uncertain mapped flooded: 0)
+  post<-16.0 dVV<-4.0: TP 3/5 FN 2 TN 4/4 FP 0 (uncertain mapped flooded: 0)
+
+=== 7. Reservoir drawdown check and main flood body ===
+Largest permanent-water body: 1,372 ha (whole grid), inside AOI 1,372 ha
+  inside it: dVV > +3 dB 468 ha (drawdown margins), dVV < -3 dB 2 ha — both excluded by permanent_water_mask
+  300 m ring around it (in AOI): 454 ha; dVV > +3 dB 170 ha; mapped as new flood 3 ha
+  any mapped flood on permanent water: 0 px
+Total 10,521.2 ha in 956 patches; 5 largest:
+  patch 5:   7654.4 ha (73%), centroid 40.5692N 68.5128E
+  patch 244:    117.3 ha (1%), centroid 40.4941N 68.5421E
+  patch 604:    101.9 ha (1%), centroid 40.4387N 68.5209E
+  patch 3:     84.5 ha (1%), centroid 40.6175N 68.4170E
+  patch 176:     81.6 ha (1%), centroid 40.5028N 68.3661E
+
+Figures written to C:\Users\shayk\Desktop\UzSpace-worktrees\core-analysis\notebooks\figures
+
+=== 8. Recommended config (Lee 5x5, dVV<-3, postVV<-15, dVH<-1, min 20 px) +-1 dB ===
+recommended: 10,230.3 ha, 921 patches, dev TP 4/5 FN 1 TN 4/4 FP 0 (uncertain mapped flooded: 0)
+  dVV -2     :   10569.1 ha (+3.3%) dev TP 4/5 FN 1 TN 4/4 FP 0 (uncertain mapped flooded: 0)
+  dVV -4     :    9412.7 ha (-8.0%) dev TP 3/5 FN 2 TN 4/4 FP 0 (uncertain mapped flooded: 0)
+  postVV -14 :   10984.6 ha (+7.4%) dev TP 4/5 FN 1 TN 4/4 FP 0 (uncertain mapped flooded: 0)
+  postVV -16 :    8999.9 ha (-12.0%) dev TP 4/5 FN 1 TN 4/4 FP 0 (uncertain mapped flooded: 0)
+  dVH 0      :   10438.0 ha (+2.0%) dev TP 4/5 FN 1 TN 4/4 FP 0 (uncertain mapped flooded: 0)
+  dVH -2     :    9680.4 ha (-5.4%) dev TP 4/5 FN 1 TN 4/4 FP 0 (uncertain mapped flooded: 0)
+  min 10 px  :   10276.1 ha (+0.4%) dev TP 4/5 FN 1 TN 4/4 FP 0 (uncertain mapped flooded: 0)
+  min 50 px  :   10127.1 ha (-1.0%) dev TP 4/5 FN 1 TN 4/4 FP 0 (uncertain mapped flooded: 0)
+  removed by the VH check: 291 ha; of it on cropland 183 ha; in patches <10 ha 140 ha

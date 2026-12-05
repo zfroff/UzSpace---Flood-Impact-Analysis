@@ -17,3 +17,11 @@ streamlit-folium>=0.22
 networkx>=3.4
 aiogram>=3.15
 python-dotenv>=1.0
+
+# Optional (Dev A): run the notebooks and the Sentinel-2 cross-check
+nbclient>=0.10
+ipykernel>=6.29
+pystac-client>=0.8
+planetary-computer>=1.0
+imageio>=2.34
+pytest>=8.0

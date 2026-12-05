@@ -1,0 +1,104 @@
+metric,value,unit,notes
+s2_pre_item,S2A_MSIL2A_20200419T061631_R034_T42TVK_20200924T031600,id,2020-04-19 Sentinel-2 L2A via Planetary Computer
+s2_post_item,S2B_MSIL2A_20200504T061629_R034_T42TVK_20200920T121328,id,2020-05-04 Sentinel-2 L2A via Planetary Computer
+aoi_valid_ha,87612.54,ha,AOI pixels with a valid SAR mask value
+s2_clear_pre_pct,98.77,%,"SCL in (4, 5, 6, 7) on 2020-04-19"
+s2_clear_post_pct,86.78,%,"SCL in (4, 5, 6, 7) on 2020-05-04"
+s2_clear_both_ha,75338.06,ha,comparison area (clear on both dates)
+s2_clear_both_pct,85.99,%,
+sar_flood_total_ha,10230.3,ha,outputs/flood_mask.tif == 1 in AOI
+sar_flood_on_s2_cloudy_ha,1844.49,ha,SAR flood on pixels cloudy/shadowed/no-data on either S2 date (excluded)
+sar_flood_on_s2_cloudy_pct,18.03,%,
+main_body_zone_clear_ha,9069.26,ha,"main-body zone = largest SAR patch + 500 m buffer, clear on both dates"
+main_body_total_ha,7445.26,ha,largest connected SAR patch; centroid E 458790 N 4491131 (NE of AOI grid centre)
+t0.0_raw_s2_new_water_ha,12021.43,ha,"S2 new water: post MNDWI > 0, pre <= 0, not permanent water, no patch filter"
+t0.0_raw_sar_flood_ha,8385.81,ha,SAR flood on common clear pixels
+t0.0_raw_both_ha,7881.49,ha,
+t0.0_raw_iou,0.6292,ratio,
+t0.0_raw_s2_detected_by_sar,0.6556,ratio,share of S2 new water also mapped by SAR (producer's-accuracy-like)
+t0.0_raw_sar_confirmed_by_s2,0.9399,ratio,share of SAR flood that S2 also sees as new water (user's-accuracy-like)
+t0.0_clean_s2_new_water_ha,11784.04,ha,"S2 new water: post MNDWI > 0, pre <= 0, not permanent water, patches >= 20 px (8-conn)"
+t0.0_clean_sar_flood_ha,8385.81,ha,SAR flood on common clear pixels
+t0.0_clean_both_ha,7866.64,ha,
+t0.0_clean_iou,0.6394,ratio,
+t0.0_clean_s2_detected_by_sar,0.6676,ratio,share of S2 new water also mapped by SAR (producer's-accuracy-like)
+t0.0_clean_sar_confirmed_by_s2,0.9381,ratio,share of SAR flood that S2 also sees as new water (user's-accuracy-like)
+t0.1_raw_s2_new_water_ha,11578.22,ha,"S2 new water: post MNDWI > 0.1, pre <= 0.1, not permanent water, no patch filter"
+t0.1_raw_sar_flood_ha,8385.81,ha,SAR flood on common clear pixels
+t0.1_raw_both_ha,7889.76,ha,
+t0.1_raw_iou,0.6534,ratio,
+t0.1_raw_s2_detected_by_sar,0.6814,ratio,share of S2 new water also mapped by SAR (producer's-accuracy-like)
+t0.1_raw_sar_confirmed_by_s2,0.9408,ratio,share of SAR flood that S2 also sees as new water (user's-accuracy-like)
+t0.1_clean_s2_new_water_ha,11452.83,ha,"S2 new water: post MNDWI > 0.1, pre <= 0.1, not permanent water, patches >= 20 px (8-conn)"
+t0.1_clean_sar_flood_ha,8385.81,ha,SAR flood on common clear pixels
+t0.1_clean_both_ha,7877.1,ha,
+t0.1_clean_iou,0.6585,ratio,
+t0.1_clean_s2_detected_by_sar,0.6878,ratio,share of S2 new water also mapped by SAR (producer's-accuracy-like)
+t0.1_clean_sar_confirmed_by_s2,0.9393,ratio,share of SAR flood that S2 also sees as new water (user's-accuracy-like)
+t0.2_raw_s2_new_water_ha,11269.77,ha,"S2 new water: post MNDWI > 0.2, pre <= 0.2, not permanent water, no patch filter"
+t0.2_raw_sar_flood_ha,8385.81,ha,SAR flood on common clear pixels
+t0.2_raw_both_ha,7879.76,ha,
+t0.2_raw_iou,0.6691,ratio,
+t0.2_raw_s2_detected_by_sar,0.6992,ratio,share of S2 new water also mapped by SAR (producer's-accuracy-like)
+t0.2_raw_sar_confirmed_by_s2,0.9397,ratio,share of SAR flood that S2 also sees as new water (user's-accuracy-like)
+t0.2_clean_s2_new_water_ha,11177.68,ha,"S2 new water: post MNDWI > 0.2, pre <= 0.2, not permanent water, patches >= 20 px (8-conn)"
+t0.2_clean_sar_flood_ha,8385.81,ha,SAR flood on common clear pixels
+t0.2_clean_both_ha,7867.13,ha,
+t0.2_clean_iou,0.6726,ratio,
+t0.2_clean_s2_detected_by_sar,0.7038,ratio,share of S2 new water also mapped by SAR (producer's-accuracy-like)
+t0.2_clean_sar_confirmed_by_s2,0.9381,ratio,share of SAR flood that S2 also sees as new water (user's-accuracy-like)
+headline_cropland_s2_ha,6173.87,ha,"t=0, cleaned; region = cropland & clear both dates"
+headline_cropland_sar_ha,4286.47,ha,"t=0, cleaned; region = cropland & clear both dates"
+headline_cropland_both_ha,3912.88,ha,"t=0, cleaned; region = cropland & clear both dates"
+headline_cropland_iou,0.5976,ratio,"t=0, cleaned; region = cropland & clear both dates"
+headline_cropland_s2_detected_by_sar,0.6338,ratio,"t=0, cleaned; region = cropland & clear both dates"
+headline_cropland_sar_confirmed_by_s2,0.9128,ratio,"t=0, cleaned; region = cropland & clear both dates"
+headline_noncropland_s2_ha,5610.17,ha,"t=0, cleaned; region = noncropland & clear both dates"
+headline_noncropland_sar_ha,4099.34,ha,"t=0, cleaned; region = noncropland & clear both dates"
+headline_noncropland_both_ha,3953.76,ha,"t=0, cleaned; region = noncropland & clear both dates"
+headline_noncropland_iou,0.6869,ratio,"t=0, cleaned; region = noncropland & clear both dates"
+headline_noncropland_s2_detected_by_sar,0.7047,ratio,"t=0, cleaned; region = noncropland & clear both dates"
+headline_noncropland_sar_confirmed_by_s2,0.9645,ratio,"t=0, cleaned; region = noncropland & clear both dates"
+headline_main_body_s2_ha,7585.52,ha,"t=0, cleaned; region = main body zone (+500 m) & clear both dates"
+headline_main_body_sar_ha,6595.08,ha,"t=0, cleaned; region = main body zone (+500 m) & clear both dates"
+headline_main_body_both_ha,6505.55,ha,"t=0, cleaned; region = main body zone (+500 m) & clear both dates"
+headline_main_body_iou,0.8476,ratio,"t=0, cleaned; region = main body zone (+500 m) & clear both dates"
+headline_main_body_s2_detected_by_sar,0.8576,ratio,"t=0, cleaned; region = main body zone (+500 m) & clear both dates"
+headline_main_body_sar_confirmed_by_s2,0.9864,ratio,"t=0, cleaned; region = main body zone (+500 m) & clear both dates"
+headline_rest_s2_ha,4198.52,ha,"t=0, cleaned; region = rest & clear both dates"
+headline_rest_sar_ha,1790.73,ha,"t=0, cleaned; region = rest & clear both dates"
+headline_rest_both_ha,1361.09,ha,"t=0, cleaned; region = rest & clear both dates"
+headline_rest_iou,0.2941,ratio,"t=0, cleaned; region = rest & clear both dates"
+headline_rest_s2_detected_by_sar,0.3242,ratio,"t=0, cleaned; region = rest & clear both dates"
+headline_rest_sar_confirmed_by_s2,0.7601,ratio,"t=0, cleaned; region = rest & clear both dates"
+sar_only_ha,519.17,ha,"SAR flood, clear S2, not S2 new water"
+sar_only_post_mndwi_median,-0.103,MNDWI,S2 4 May
+sar_only_post_mndwi_p25,-0.1337,MNDWI,
+sar_only_post_mndwi_p75,-0.0553,MNDWI,
+sar_only_pre_mndwi_median,-0.2036,MNDWI,S2 19 Apr
+sar_only_mndwi_change_median,0.1212,MNDWI,post - pre; > 0 means the surface got wetter even if not above threshold
+sar_only_post_gt0_pre_gt0_pct,14.95,%,"S2 water on both dates (already wet on 19 Apr, so not 'new' for S2)"
+sar_only_post_m0.2_to_0_pct,76.02,%,near-water MNDWI: moist/saturated soil or mixed water-vegetation pixels
+sar_only_post_le_m0.2_pct,6.18,%,"clearly dry/vegetated in S2: water under canopy, drained by 5 May? or SAR false alarm"
+sar_only_on_cropland_pct,71.96,%,
+sar_only_removed_by_patch_filter_ha,14.85,ha,SAR-only pixels that are S2 new water before the S2 20-px patch filter
+s2_only_ha,3917.4,ha,"S2 new water, clear, not in SAR mask"
+s2_only_on_cropland_pct,57.72,%,
+s2_only_within_50m_of_sar_pct,51.99,%,S2-only pixels touching/near SAR flood edges (timing/resolution differences)
+both_post_vv_db_median,-17.78,dB,S1 VV 5 May
+both_delta_vv_db_median,-6.65,dB,S1 VV post - pre (unfiltered)
+both_post_mndwi_median,0.7299,MNDWI,S2 4 May
+sar_only_post_vv_db_median,-17.41,dB,S1 VV 5 May
+sar_only_delta_vv_db_median,-7.15,dB,S1 VV post - pre (unfiltered)
+sar_only_post_mndwi_median,-0.103,MNDWI,S2 4 May
+s2_only_post_vv_db_median,-11.75,dB,S1 VV 5 May
+s2_only_delta_vv_db_median,-0.71,dB,S1 VV post - pre (unfiltered)
+s2_only_post_mndwi_median,0.6226,MNDWI,S2 4 May
+neither_post_vv_db_median,-8.45,dB,S1 VV 5 May
+neither_delta_vv_db_median,2.07,dB,S1 VV post - pre (unfiltered)
+neither_post_mndwi_median,-0.2356,MNDWI,S2 4 May
+caveat_1,,text,"Timing: S2 post image is 2020-05-04 ~11:16 local (06:16 UTC); the S1 post pass is 2020-05-05 ~06:30 local, ~19 h later. Water can drain from or spread into fields in between."
+caveat_2,,text,MNDWI misses water under crop/tree canopy (where SAR double-bounce may also hide it) and can flag very wet bare soil as water.
+caveat_3,,text,"B11 is 20 m, so MNDWI is effectively 20 m: narrow channels and flood edges are smoothed."
+caveat_4,,text,"Same optical source (S2 L2A, 42TVK, 19 Apr vs 4 May) that was used to label the 36 validation points, so this is a consistency check, not independent ground truth."
+caveat_5,,text,Report only: these numbers were not used to tune any threshold (dev points only).
