@@ -118,7 +118,7 @@
   <div class="tag right" id="tagR"><div class="side">Right</div><div class="title"></div><div class="sub"></div><div class="loading">Loading layer…</div></div>
   <div class="legend left" id="legL"></div>
   <div class="legend right" id="legR"></div>
-  <div class="hint" id="hint">Drag the divider to compare, click the map to check a place</div>
+  <div class="hint" id="hint">Drag to compare · tap to check a place</div>
 </div>
 <script>
 (function () {
@@ -148,6 +148,18 @@
   var map = null, panes = {}, layers = { left: null, right: null }, specs = { left: null, right: null };
   var base = null, baseUrl = null, aoiLayer = null, aoiKey = null, marker = null, pointKey = null;
   var viewToken = null, opacity = 0.9, pos = 0.5, aoiBounds = null, frameHeight = 0;
+  var routeLayer = null, routeKey = null, pendingFit = null;
+
+  // fit a new route into view; waits while the map is hidden (inactive tab: zero size)
+  function fitRoute() {
+    if (!pendingFit || !map) return;
+    map.invalidateSize();
+    var sz = map.getSize();
+    if (sz.x < 50 || sz.y < 50) return;
+    map.flyToBounds(pendingFit, { padding: [60, 60], maxZoom: 15, duration: 0.6 });
+    pendingFit = null;
+  }
+  if (window.ResizeObserver) new ResizeObserver(function () { if (map) { map.invalidateSize(); fitRoute(); } }).observe(wrap);
 
   function initMap() {
     map = L.map("map", { zoomControl: false, attributionControl: true, minZoom: 8, maxZoom: 18,
@@ -346,7 +358,7 @@
     var label = L.marker(aoiBounds.getNorthWest(), {
       interactive: false, keyboard: false, pane: "aoiLabel",
       icon: L.divIcon({ className: "", iconSize: null, iconAnchor: [0, 0],
-                        html: '<div class="aoi-label">Pilot area <span>analysis boundary set by the challenge</span></div>' })
+                        html: '<div class="aoi-label">Pilot area</div>' })
     });
     aoiLayer = L.layerGroup([mask, casing, line, label]).addTo(map);
   }
@@ -368,6 +380,30 @@
     pointKey = k;
     if (!pt) { if (marker) { map.removeLayer(marker); marker = null; } return; }
     placeMarker(pt.lat, pt.lon, pt.flooded);
+  }
+
+  // route from the checked place to the nearest safe place: bold yellow line, dashed connectors
+  function setRoute(rt, pt) {
+    var k = rt ? JSON.stringify([rt.dest, rt.line.length, rt.line[0], pt && pt.lat, pt && pt.lon]) : null;
+    if (k === routeKey) return;
+    routeKey = k;
+    if (routeLayer) { map.removeLayer(routeLayer); routeLayer = null; }
+    if (!rt) return;
+    var line = rt.line || [], dest = [rt.dest.lat, rt.dest.lon], parts = [];
+    if (pt && line.length) {
+      parts.push(L.polyline([[pt.lat, pt.lon], line[0]], { color: "#F0E442", weight: 3, dashArray: "6 8", interactive: false }));
+      parts.push(L.polyline([line[line.length - 1], dest], { color: "#F0E442", weight: 3, dashArray: "6 8", interactive: false }));
+    }
+    if (line.length >= 2) {
+      parts.push(L.polyline(line, { color: "#0A1018", weight: 10, opacity: 0.85, interactive: false }));
+      parts.push(L.polyline(line, { color: "#F0E442", weight: 5, opacity: 1, interactive: false }));
+    }
+    parts.push(L.circleMarker(dest, { radius: 10, weight: 3, color: "#F2F5F6", fillColor: "#009E73", fillOpacity: 1 })
+      .bindTooltip(esc(rt.dest.name || "Safe place"), { direction: "top" }));
+    routeLayer = L.featureGroup(parts).addTo(map);
+    var b = routeLayer.getBounds();
+    if (pt) b.extend([pt.lat, pt.lon]);
+    if (b.isValid()) { pendingFit = b; setTimeout(fitRoute, 900); }
   }
 
   function applyView(args) {
@@ -400,6 +436,7 @@
     setSide("right", args.right);
     setPoint(args.point);
     applyView(args);
+    setRoute(args.route || null, args.point || null);
     updateClip();
   }
 

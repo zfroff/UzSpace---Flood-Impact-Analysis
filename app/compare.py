@@ -91,7 +91,7 @@ def layer_options() -> dict[str, str]:
 
 def _sar_legend(lo: float, hi: float) -> dict:
     return {"type": "ramp", "steps": _steps("gray"), "min": f"{lo:.0f} dB".replace("-", "\u2212"),
-            "max": f"{hi:.0f} dB".replace("-", "\u2212"), "note": "Dark: smooth surface such as open water"}
+            "max": f"{hi:.0f} dB".replace("-", "\u2212"), "note": "Dark = smooth, e.g. water"}
 
 
 def _meta(key: str) -> dict:
@@ -110,7 +110,7 @@ def _meta(key: str) -> dict:
         "change": ("VV change", f"After minus before, {PRE} to {POST}",
                    {"type": "ramp", "steps": _steps(previews.CHANGE_CMAP),
                     "min": f"{lo:+.0f} dB".replace("-", "−"), "max": f"{hi:+.0f} dB",
-                    "note": "Blue: return dropped, towards water"}),
+                    "note": "Blue = darker after"}),
         "flood": ("Likely new flooding" + (" (provisional)" if prov else ""),
                   ("Crude threshold rule, final analysis pending" if prov
                    else f"Radar decrease rule, {POST}"),
@@ -203,12 +203,15 @@ def layer_spec(key: str) -> dict:
 
 def swipe_map(left: str, right: str, *, basemap: str, opacity: float, aoi_geojson: dict | None,
               point: dict | None, center: list | None, zoom: int | None, view_token: int,
-              height: int = 640, key: str = "swipe", on_change=None) -> dict | None:
-    """Render the swipe map. Returns the last click as {"lat", "lon", "t"} (or None)."""
+              height: int = 640, key: str = "swipe", on_change=None, route: dict | None = None) -> dict | None:
+    """Render the swipe map. Returns the last click as {"lat", "lon", "t"} (or None).
+
+    route: {"line": [[lat, lon], ...], "dest": {"lat", "lon", "name"}} drawn from the point.
+    """
     base = BASEMAPS.get(basemap, BASEMAPS["Satellite (Esri, present day)"])
     return _swipe_map(
         left=layer_spec(left), right=layer_spec(right),
-        basemap=base, opacity=float(opacity), aoi=aoi_geojson, point=point,
+        basemap=base, opacity=float(opacity), aoi=aoi_geojson, point=point, route=route,
         center=center, zoom=zoom, view_token=int(view_token), height=int(height),
         key=key, default=None, on_change=on_change,
     )

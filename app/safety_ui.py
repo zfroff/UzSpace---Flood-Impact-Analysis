@@ -225,18 +225,13 @@ def priority_facts(row) -> tuple[str, list[tuple[str, str]]]:
 
 
 def priority_popup(row) -> tuple[str, str]:
-    """(tooltip text, popup html) for one priority location marker."""
+    """(tooltip text, popup html) for one priority location marker: a title, up to 3 facts, one action."""
     title, rows = priority_facts(row)
     conf = str(getattr(row, "confidence", "") or "")
     rank = getattr(row, "priority_rank", "")
-    tip = f"#{rank} {getattr(row, 'location_id', '')}, {title.lower()}"
-    raw = f"{getattr(row, 'priority_reason', '')}. {getattr(row, 'notes', '')}".strip(". ")
-    body = card(f"#{rank} · {title}", rows, tag=(conf or "n/a", CONFIDENCE_COLORS.get(conf, "#71859A")),
-                sub=f"{getattr(row, 'location_id', '')}, {float(row.lat):.5f}, {float(row.lon):.5f}",
-                details=raw if rows else "", action="The full report for this place opens below the map.")
-    if not rows:  # unexpected text: show it as it is
-        body = card(f"#{rank} · {title}", [], tag=(conf or "n/a", CONFIDENCE_COLORS.get(conf, "#71859A")),
-                    sub=raw[:400])
+    tip = f"#{rank} {title}"
+    body = card(f"#{rank} {title}", rows[:3], tag=(conf or "n/a", CONFIDENCE_COLORS.get(conf, "#71859A")),
+                action="Route to the nearest safe place is shown on the map.")
     return tip, body
 
 
@@ -274,7 +269,7 @@ def pilot_mask(aoi_latlon: gpd.GeoDataFrame, m: folium.Map) -> None:
                    style_function=lambda _: {"color": GEO["boundary"], "weight": 2, "fill": False}).add_to(m)
     minx, miny, maxx, maxy = area.bounds
     folium.Marker([maxy, minx], interactive=False, icon=folium.DivIcon(
-        html='<div class="aoi-label">Pilot area <span>analysis boundary set by the challenge</span></div>',
+        html='<div class="aoi-label">Pilot area</div>',
         icon_size=(0, 0), icon_anchor=(0, 0))).add_to(m)
 
 
@@ -324,7 +319,7 @@ def query_layer(lat: float, lon: float, result: dict | None) -> folium.FeatureGr
             ], tag=("Nearest safe place", GEO["safe"]))),
         ).add_to(group)
     in_flood = bool((result or {}).get("in_flood"))
-    folium.Marker([lat, lon], tooltip=f"Checked place: {lat:.5f}, {lon:.5f}", icon=you_icon(in_flood)).add_to(group)
+    folium.Marker([lat, lon], tooltip=f"You: {lat:.5f}, {lon:.5f}", icon=you_icon(in_flood)).add_to(group)
     return group
 
 
@@ -336,60 +331,6 @@ def render_legend() -> None:
     )
     route = f"<span>{sym(ROUTE_COLOR, 'line')}Indicative route</span>"
     st.markdown(f"<div class='legend-row'><b>Safe places</b>{chips}{route}</div>", unsafe_allow_html=True)
-
-
-def render_result_card(lat: float, lon: float, result: dict | None, error: str | None = None) -> None:
-    """Safety result (status, nearest safe place, route) as one styled card."""
-    if error:
-        st.error(f"Could not check this point: {error}")
-        return
-    if result is None:
-        st.info("The safe-place index is not available, so no route can be suggested.")
-        return
-    if not result["in_area"]:
-        status = f'<span class="chip out">{OUTSIDE_TEXT}</span>'
-    elif result["in_flood"]:
-        status = '<span class="chip flood">Inside the mapped flood</span>'
-    else:
-        status = '<span class="chip dry">Outside the mapped flood</span>'
-    cells = []
-    if result["in_area"]:
-        dist = 0.0 if result["in_flood"] else result["distance_to_flood_m"]
-        cells.append(("Distance to mapped flood water", fmt_distance(dist),
-                      "straight line to the nearest flood patch of 1 ha or more"))
-    route = usable_route(result)
-    raw_route = result.get("route")
-    body = ""
-    if raw_route and not route:
-        body = (f"<div class='muted small'>This point is {fmt_distance(raw_route['to_road_m'])} from the road "
-                "network used for routing (roads are loaded for the pilot area only), so no route is "
-                "suggested.</div>")
-    elif route:
-        place = route["place"]
-        name = html.escape(place["name"])
-        kind = html.escape(place["kind"].replace("_", " ").capitalize())
-        cells.append(("Route by road", f"{route['road_km']:.1f} km", "indicative, avoids roads in the mapped flood"))
-        cells.append(("To the nearest dry road", fmt_distance(route["to_road_m"]), "straight line"))
-        body = (f"<div style='margin:12px 0 14px'><div class='muted small'>Nearest safe place</div>"
-                f"<div class='headline' style='margin-top:2px'>{sym(GEO['safe'], 'dot')} {name}</div>"
-                f"<div class='muted small' style='margin-top:2px'>{kind}, "
-                f"{fmt_distance(place['distance_to_flood_m'])} from mapped flood water</div></div>")
-    elif result["in_area"]:
-        body = "<div class='muted small' style='margin:12px 0'>No dry-road route to a safe place was found from this point.</div>"
-    grid = "".join(
-        f"<div><div class='lab'>{html.escape(k)}</div><div class='big'>{html.escape(v)}</div>"
-        f"<div class='sub'>{html.escape(n)}</div></div>"
-        for k, v, n in cells
-    )
-    prov = ("<div class='fine'>Based on the provisional flood mask; final analysis pending.</div>"
-            if result.get("provisional_mask") else "")
-    st.markdown(
-        "<div class='card'><h4>Nearest safe place</h4>"
-        f"<div>{status}</div>{body}"
-        f"<div class='safe-grid'>{grid}</div>"
-        f"{prov}<div class='fine'>{html.escape(ROUTE_NOTE)}</div></div>",
-        unsafe_allow_html=True,
-    )
 
 
 def render_result(lat: float, lon: float, result: dict | None, error: str | None = None) -> None:
