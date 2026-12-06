@@ -679,6 +679,58 @@ def validation_html(res: pd.DataFrame) -> tuple[str, str]:
             f"<div class='pchips'>{chips}</div>")
 
 
+OUT_S2_CHECK = paths.OUTPUT_DIR / "s2_crosscheck.csv"
+OUT_GFM_CHECK = paths.OUTPUT_DIR / "benchmark_comparison.csv"
+OUT_WILSON = paths.OUTPUT_DIR / "validation_wilson.csv"
+
+
+def crosscheck_html() -> str:
+    """Area-wide agreement of our flood map with Sentinel-2 water and the Copernicus GFM flood map.
+    Report-only numbers written by s2_crosscheck.py and benchmark.py; they were never used to tune anything."""
+    rows = []
+    if has(OUT_S2_CHECK):
+        s2 = read_csv(str(OUT_S2_CHECK), _mtime(OUT_S2_CHECK)).set_index("metric")["value"]
+        def v(k):
+            return float(s2[k])
+        rows.append(("Sentinel-2 new water, 4 May", v("extent_headline_precision"),
+                     v("extent_headline_recall"), v("extent_headline_f1"), v("extent_headline_iou"),
+                     f"clear-sky {num(v('s2_clear_both_pct'), 0)} % of AOI"))
+    if has(OUT_GFM_CHECK):
+        g = read_csv(str(OUT_GFM_CHECK), _mtime(OUT_GFM_CHECK))
+        h = g[(g["metric"] == "extent_vs_gfm") & (g["extent"] == "headline")]
+        if len(h):
+            r = h.iloc[0]
+            rows.append(("Copernicus GFM flood, 5 May", float(r.precision), float(r.recall), float(r.f1),
+                         float(r.iou), "same Sentinel-1 pass, other algorithms"))
+    if not rows:
+        return ""
+    body = "".join(
+        f"<tr><td>{esc(name)}<small>{esc(note)}</small></td><td>{p:.2f}</td><td>{rc:.2f}</td>"
+        f"<td><b>{f1:.2f}</b></td><td>{iou:.2f}</td></tr>" for name, p, rc, f1, iou, note in rows)
+    wil = ""
+    if has(OUT_WILSON):
+        w = read_csv(str(OUT_WILSON), _mtime(OUT_WILSON)).set_index("metric")
+        def ci(k, label):
+            r = w.loc[k]
+            return (f"{label} {int(r.successes)}/{int(r.trials)} = {r.rate * 100:.0f} % "
+                    f"(95 % CI {r.ci95_low * 100:.0f}–{r.ci95_high * 100:.0f} %)")
+        wil = ("<div class='fine' style='margin:10px 0 0'>On the 28 non-uncertain check points: "
+               + esc(ci("detection_rate", "flood found")) + "; " + esc(ci("false_alarm_rate", "false alarms"))
+               + ". Wilson score interval.</div>")
+    return (
+        "<style>.xcheck{width:100%;border-collapse:collapse;font-size:14px;margin-top:4px}"
+        ".xcheck th{color:var(--muted);font-weight:500;text-align:right;padding:6px 8px;border-bottom:1px solid var(--rule)}"
+        ".xcheck th:first-child,.xcheck td:first-child{text-align:left}"
+        ".xcheck td{padding:8px;text-align:right;border-bottom:1px solid var(--rule);color:var(--text)}"
+        ".xcheck td small{display:block;color:var(--muted);font-size:12px}</style>"
+        "<div class='panel-title' style='margin-top:22px'>Whole-map cross-check (report only)</div>"
+        "<table class='xcheck'><tr><th>Reference</th><th title='share of our flood the reference also sees'>"
+        "Precision</th><th title='share of the reference flood we also map'>Recall</th><th>F1</th><th>IoU</th></tr>"
+        + body + "</table>" + wil
+        + "<div class='fine' style='margin:8px 0 0'>Neither reference is ground truth. These numbers were not used "
+        "to set any threshold (tuned on the 10 dev points only).</div>")
+
+
 def method_params() -> dict:
     """Detection parameters from config/params.yaml (fallbacks = the frozen values)."""
     p = {"drop": -3.0, "water": -15.0, "vh": -1.0, "win": 5, "px": 20}
@@ -859,6 +911,9 @@ else:
                 theme.md("<div class='fine' style='margin:0 0 12px'>Sample check, not area-wide accuracy.</div>")
                 with st.expander("All 36 points"):
                     theme.md(chips)
+                xc = crosscheck_html()
+                if xc:
+                    theme.md(xc)
             else:
                 theme.md("<div class='empty-state'>Validation pending</div>")
     with tab_method:
