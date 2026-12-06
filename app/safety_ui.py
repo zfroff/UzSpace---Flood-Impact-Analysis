@@ -261,7 +261,7 @@ def pilot_mask(aoi_latlon: gpd.GeoDataFrame, m: folium.Map) -> None:
     area = aoi_latlon.geometry.union_all() if hasattr(aoi_latlon.geometry, "union_all") else aoi_latlon.unary_union
     outside = box(-180, -85, 180, 85).difference(area)
     folium.GeoJson(mapping(outside), name="Outside the pilot area (dimmed)", control=False,
-                   style_function=lambda _: {"stroke": False, "fillColor": "#0A1018", "fillOpacity": 0.55},
+                   style_function=lambda _: {"stroke": False, "fillColor": "#0A1018", "fillOpacity": 0.62},
                    interactive=False).add_to(m)
     folium.GeoJson(mapping(area), name="Pilot boundary casing", control=False, interactive=False,
                    style_function=lambda _: {"color": "#0A1018", "weight": 5, "opacity": 0.8, "fill": False}).add_to(m)

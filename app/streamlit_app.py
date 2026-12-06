@@ -71,6 +71,9 @@ PLACE_GROUPS = [("flooded", "Inside the flood"), ("near_flood", "Near the flood"
 PROVISIONAL_LABEL = "Provisional flood mask"
 DEEP_LINK_ZOOM = 13
 FIT_W, FIT_H = 560, 480   # map size used to fit a route into view (fits a phone, too)
+# Map row: map about 62 %, side panel about 38 %, so the panel's content never gets squeezed.
+MAP_COLS = [1.6, 1]
+HELP_MAP_H, RESP_MAP_H, SWIPE_H = 580, 600, 620   # px on desktop; phones get about 60vh (theme.py)
 
 
 # ---------- cached loaders (keyed on file modification time) ----------
@@ -343,6 +346,11 @@ def render_card(query, where: str, mode: str) -> None:
     point_panel.render(lat, lon, result, error, MASK_KEY, key=where, mode=mode, on_clear=_clear_and_refresh)
 
 
+def render_details(query, where: str) -> None:
+    """Radar details for responders, full width of the container it is called in."""
+    point_panel.render_details(query[0], query[1], MASK_KEY, key=where)
+
+
 def check_form(key: str, label: str) -> None:
     """lat, lon input + button; sets the checked place on submit."""
     with st.form(key, clear_on_submit=False, border=False):
@@ -518,9 +526,9 @@ def help_view() -> None:
         check_form("help_form", "Or type lat, lon")
     query = current_query()
     with st.container(key="help_row"):
-        c_map, c_card = st.columns([1.7, 1], gap="medium")
+        c_map, c_card = st.columns(MAP_COLS, gap="medium")
         with c_map:
-            folium_view({"aoi": True, "perm": True, "flood": True, "places": True}, query, "help_map", 520)
+            folium_view({"aoi": True, "perm": True, "flood": True, "places": True}, query, "help_map", HELP_MAP_H)
             if SAFETY is not None:
                 safety_ui.render_legend()
         with c_card:
@@ -556,7 +564,7 @@ def compare_view() -> None:
         left, right, basemap=basemap, opacity=opacity,
         aoi_geojson=aoi_geojson(_mtime(paths.AOI_GPKG)), point=_point_arg(query), route=route_arg(query),
         center=list(ss["map_center"]) if ss["map_center"] else None, zoom=ss["map_zoom"],
-        view_token=ss["view_token"], height=640, key=SWIPE_KEY, on_change=_on_swipe_change,
+        view_token=ss["view_token"], height=SWIPE_H, key=SWIPE_KEY, on_change=_on_swipe_change,
     )
     # Fallback if the callback did not see the click: handle it once with a full rerun.
     if isinstance(click, dict) and click.get("t") != ss["swipe_seen_t"] and click.get("lat") is not None:
@@ -565,9 +573,12 @@ def compare_view() -> None:
         st.rerun()
     if query:
         st.markdown("<div style='height:12px'></div>", unsafe_allow_html=True)
-        c_card, _ = st.columns([1.2, 1], gap="medium")
-        with c_card:
-            render_card(query, "cmp", "responders")
+        with st.container(key="cmp_detail_row"):
+            c_card, c_det = st.columns([1, 1.5], gap="medium")
+            with c_card:
+                render_card(query, "cmp", "responders")
+            with c_det:
+                render_details(query, "cmp")
 
 
 def priority_buttons(df: pd.DataFrame, limit: int, prefix: str) -> None:
@@ -603,20 +614,23 @@ def safety_view() -> None:
         }
     with t1:
         theme.md(map_key_html(lyr))
-    col_map, col_panel = st.columns([3, 1.25], gap="medium")
-    with col_map:
-        folium_view(lyr, query, "main_map", 640)
-        if lyr["places"] and SAFETY is not None:
-            safety_ui.render_legend()
-    with col_panel:
-        if query:
-            render_card(query, "map", "responders")
-        elif SAFETY is None:
-            st.error(f"Safe places unavailable: {SAFETY_ERROR}")
-        if has(paths.OUT_PRIORITY):
-            theme.md("<div class='panel-title'>Priority locations</div>")
-            with st.container(height=520 if query is None else 360, border=False):
-                priority_buttons(read_csv(str(paths.OUT_PRIORITY), _mtime(paths.OUT_PRIORITY)), 50, "pri")
+    with st.container(key="map_row"):
+        col_map, col_panel = st.columns(MAP_COLS, gap="medium")
+        with col_map:
+            folium_view(lyr, query, "main_map", RESP_MAP_H)
+            if lyr["places"] and SAFETY is not None:
+                safety_ui.render_legend()
+        with col_panel:
+            if query:
+                render_card(query, "map", "responders")
+            elif SAFETY is None:
+                st.error(f"Safe places unavailable: {SAFETY_ERROR}")
+            if has(paths.OUT_PRIORITY):
+                theme.md("<div class='panel-title'>Priority locations</div>")
+                with st.container(height=RESP_MAP_H - 70 if query is None else 300, border=False):
+                    priority_buttons(read_csv(str(paths.OUT_PRIORITY), _mtime(paths.OUT_PRIORITY)), 50, "pri")
+    if query:  # radar slider and readings: full width under the map, not in the side panel
+        render_details(query, "map")
 
 
 def roads_bars(df: pd.DataFrame) -> str:

@@ -234,8 +234,8 @@ def mini_swipe_html(lat: float, lon: float, half_m: float, mtime_key: tuple) -> 
         return None
     page = _MINI_TEMPLATE.read_text(encoding="utf-8")
     return (page.replace("__PRE_SRC__", pre).replace("__POST_SRC__", post)
-            .replace("__PRE_LABEL__", html.escape(f"Before, {PRE}"))
-            .replace("__POST_LABEL__", html.escape(f"After, {POST}"))
+            .replace("__PRE_LABEL__", html.escape(f"Before, {PRE.rsplit(' ', 1)[0]}"))    # "Before, 23 Apr"
+            .replace("__POST_LABEL__", html.escape(f"After, {POST.rsplit(' ', 1)[0]}"))
             .replace("__SPAN_M__", str(int(2 * half_m))))
 
 
