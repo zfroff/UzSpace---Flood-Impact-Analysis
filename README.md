@@ -1,4 +1,4 @@
-# Flood Impact Analysis: Sardoba Dam Breach, 1 May 2020
+﻿# Flood Impact Analysis: Sardoba Dam Breach, 1 May 2020
 
 Uzspace Hackathon (organiser Uzcosmos, partner Latvian IT Cluster), **Challenge 1: Flood Impact Analysis, Flood Extent and Exposed Assets**.
 
@@ -30,7 +30,7 @@ More results (roads by class, land cover, confidence classes, people and buildin
 | Member | Role | What they built |
 |---|---|---|
 | **Zafarbek Soipov** | Dev A, analysis core | SAR change detection and flood mask, exposure, 36-point validation, priority locations, confidence range, Sentinel-2 and GFM checks, people/buildings, terrain, recession, tests and CI, METHODS (en/ru/uz). `src/flood/`, `config/`, `outputs/`, `tests/`, `notebooks/` |
-| **Elyorbek Raxmatullaev** | Dev B, product | Web demo (swipe compare, click-a-place report, safe places and dry-road routes, two modes), Telegram bot, server deployment, README, demo script, pitch. `app/`, `bot/`, `src/safety/`, `deploy/` |
+| **Elyorbek Raxmatullaev** | Dev B, product | Web demo (swipe compare, click-a-place report, safe places and dry-road routes), Telegram bot, server deployment, README, demo script, pitch. `app/`, `bot/`, `src/safety/`, `deploy/` |
 
 ## Method
 

@@ -91,7 +91,7 @@ def layer_options() -> dict[str, str]:
 
 def _sar_legend(lo: float, hi: float) -> dict:
     return {"type": "ramp", "steps": _steps("gray"), "min": f"{lo:.0f} dB".replace("-", "\u2212"),
-            "max": f"{hi:.0f} dB".replace("-", "\u2212"), "note": "Dark = smooth, e.g. water"}
+            "max": f"{hi:.0f} dB".replace("-", "\u2212"), "note": "Dark: smooth surface such as open water"}
 
 
 def _meta(key: str) -> dict:
@@ -110,7 +110,7 @@ def _meta(key: str) -> dict:
         "change": ("VV change", f"After minus before, {PRE} to {POST}",
                    {"type": "ramp", "steps": _steps(previews.CHANGE_CMAP),
                     "min": f"{lo:+.0f} dB".replace("-", "−"), "max": f"{hi:+.0f} dB",
-                    "note": "Blue = darker after"}),
+                    "note": "Blue: return dropped, towards water"}),
         "flood": ("Likely new flooding" + (" (provisional)" if prov else ""),
                   ("Crude threshold rule, final analysis pending" if prov
                    else f"Radar decrease rule, {POST}"),
@@ -203,15 +203,12 @@ def layer_spec(key: str) -> dict:
 
 def swipe_map(left: str, right: str, *, basemap: str, opacity: float, aoi_geojson: dict | None,
               point: dict | None, center: list | None, zoom: int | None, view_token: int,
-              height: int = 640, key: str = "swipe", on_change=None, route: dict | None = None) -> dict | None:
-    """Render the swipe map. Returns the last click as {"lat", "lon", "t"} (or None).
-
-    route: {"line": [[lat, lon], ...], "dest": {"lat", "lon", "name"}} drawn from the point.
-    """
+              height: int = 640, key: str = "swipe", on_change=None) -> dict | None:
+    """Render the swipe map. Returns the last click as {"lat", "lon", "t"} (or None)."""
     base = BASEMAPS.get(basemap, BASEMAPS["Satellite (Esri, present day)"])
     return _swipe_map(
         left=layer_spec(left), right=layer_spec(right),
-        basemap=base, opacity=float(opacity), aoi=aoi_geojson, point=point, route=route,
+        basemap=base, opacity=float(opacity), aoi=aoi_geojson, point=point,
         center=center, zoom=zoom, view_token=int(view_token), height=int(height),
         key=key, default=None, on_change=on_change,
     )
@@ -234,8 +231,8 @@ def mini_swipe_html(lat: float, lon: float, half_m: float, mtime_key: tuple) -> 
         return None
     page = _MINI_TEMPLATE.read_text(encoding="utf-8")
     return (page.replace("__PRE_SRC__", pre).replace("__POST_SRC__", post)
-            .replace("__PRE_LABEL__", html.escape(f"Before, {PRE.rsplit(' ', 1)[0]}"))    # "Before, 23 Apr"
-            .replace("__POST_LABEL__", html.escape(f"After, {POST.rsplit(' ', 1)[0]}"))
+            .replace("__PRE_LABEL__", html.escape(f"Before, {PRE}"))
+            .replace("__POST_LABEL__", html.escape(f"After, {POST}"))
             .replace("__SPAN_M__", str(int(2 * half_m))))
 
 

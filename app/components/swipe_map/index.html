@@ -118,7 +118,7 @@
   <div class="tag right" id="tagR"><div class="side">Right</div><div class="title"></div><div class="sub"></div><div class="loading">Loading layer…</div></div>
   <div class="legend left" id="legL"></div>
   <div class="legend right" id="legR"></div>
-  <div class="hint" id="hint">Drag to compare · tap to check a place</div>
+  <div class="hint" id="hint">Drag the divider to compare, click the map to check a place</div>
 </div>
 <script>
 (function () {
@@ -148,52 +148,6 @@
   var map = null, panes = {}, layers = { left: null, right: null }, specs = { left: null, right: null };
   var base = null, baseUrl = null, aoiLayer = null, aoiKey = null, marker = null, pointKey = null;
   var viewToken = null, opacity = 0.9, pos = 0.5, aoiBounds = null, frameHeight = 0;
-  var routeLayer = null, routeKey = null, pendingFit = null, pendingView = null, wasVisible = false;
-  var routeBounds = null, lastArgsHeight = 640;
-
-  function visible() {
-    if (!map) return false;
-    var r = wrap.getBoundingClientRect();
-    return r.width >= 50 && r.height >= 50;
-  }
-  // The map is often first drawn in an inactive tab (zero size). Leaflet then computes the
-  // view for a 0 x 0 map, so it shows up shifted and zoomed wrong. Views asked for while hidden
-  // wait here and are applied when the map becomes visible.
-  function applyPending(animate) {
-    if (!map || !visible()) return;
-    map.invalidateSize({ pan: false });
-    if (pendingFit) {
-      var opt = { padding: [70, 70], maxZoom: 14 };
-      if (animate) map.flyToBounds(pendingFit, Object.assign({ duration: 0.6 }, opt)); else map.fitBounds(pendingFit, opt);
-      pendingFit = null; pendingView = null;
-    } else if (pendingView) {
-      var v = pendingView; pendingView = null;
-      if (v.bounds) map.fitBounds(v.bounds, { padding: [24, 24] });
-      else if (animate) map.flyTo(v.center, v.zoom, { duration: 0.8 }); else map.setView(v.center, v.zoom);
-    }
-    updateClip();
-  }
-  function fitRoute() { applyPending(true); }
-  function onResize() {
-    if (!map) return;
-    var vis = visible();
-    if (vis && !wasVisible) {
-      // just became visible (tab switch): fit the route, else the pilot area / last centre, without animation
-      if (!pendingFit && !pendingView) {
-        if (routeBounds) pendingFit = routeBounds;
-        else if (lastCenter) pendingView = { center: lastCenter, zoom: lastZoom };
-        else if (aoiBounds) pendingView = { bounds: aoiBounds };
-      }
-      applyPending(false);
-    } else if (vis) {
-      map.invalidateSize(); updateClip();
-    }
-    wasVisible = vis;
-    var h = wantedHeight(lastArgsHeight);
-    if (h !== frameHeight) { frameHeight = h; setHeight(h); }
-  }
-  var lastCenter = null, lastZoom = null;
-  if (window.ResizeObserver) new ResizeObserver(onResize).observe(wrap);
 
   function initMap() {
     map = L.map("map", { zoomControl: false, attributionControl: true, minZoom: 8, maxZoom: 18,
@@ -385,14 +339,14 @@
     var world = [[-85, -180], [-85, 180], [85, 180], [85, -180]];
     // the area outside the pilot boundary, dimmed: a world rectangle with the pilot area as a hole
     var mask = L.polygon([world].concat(rings), { pane: "aoiMask", interactive: false, stroke: false,
-                                                  fillColor: "#0A1018", fillOpacity: 0.62 });
+                                                  fillColor: "#0A1018", fillOpacity: 0.55 });
     var casing = L.geoJSON(geojson, { pane: "aoiMask", interactive: false, style: { color: "#0A1018", weight: 5, opacity: 0.8, fill: false } });
     var line = L.geoJSON(geojson, { pane: "aoiMask", interactive: false, style: { color: "#F2F5F6", weight: 2, opacity: 1, fill: false } });
     aoiBounds = line.getBounds();
     var label = L.marker(aoiBounds.getNorthWest(), {
       interactive: false, keyboard: false, pane: "aoiLabel",
       icon: L.divIcon({ className: "", iconSize: null, iconAnchor: [0, 0],
-                        html: '<div class="aoi-label">Pilot area</div>' })
+                        html: '<div class="aoi-label">Pilot area <span>analysis boundary set by the challenge</span></div>' })
     });
     aoiLayer = L.layerGroup([mask, casing, line, label]).addTo(map);
   }
@@ -416,63 +370,28 @@
     placeMarker(pt.lat, pt.lon, pt.flooded);
   }
 
-  // route from the checked place to the nearest safe place: bold yellow line, dashed connectors
-  function setRoute(rt, pt) {
-    var k = rt ? JSON.stringify([rt.dest, rt.line.length, rt.line[0], pt && pt.lat, pt && pt.lon]) : null;
-    if (k === routeKey) return;
-    routeKey = k;
-    if (routeLayer) { map.removeLayer(routeLayer); routeLayer = null; }
-    if (!rt) { routeBounds = null; return; }
-    var line = rt.line || [], dest = [rt.dest.lat, rt.dest.lon], parts = [];
-    if (pt && line.length) {
-      parts.push(L.polyline([[pt.lat, pt.lon], line[0]], { color: "#F0E442", weight: 3, dashArray: "6 8", interactive: false }));
-      parts.push(L.polyline([line[line.length - 1], dest], { color: "#F0E442", weight: 3, dashArray: "6 8", interactive: false }));
-    }
-    if (line.length >= 2) {
-      parts.push(L.polyline(line, { color: "#0A1018", weight: 10, opacity: 0.85, interactive: false }));
-      parts.push(L.polyline(line, { color: "#F0E442", weight: 5, opacity: 1, interactive: false }));
-    }
-    parts.push(L.circleMarker(dest, { radius: 10, weight: 3, color: "#F2F5F6", fillColor: "#009E73", fillOpacity: 1 })
-      .bindTooltip(esc(rt.dest.name || "Safe place"), { direction: "top" }));
-    routeLayer = L.featureGroup(parts).addTo(map);
-    var b = routeLayer.getBounds();
-    if (pt) b.extend([pt.lat, pt.lon]);
-    if (b.isValid()) { pendingFit = b; routeBounds = b; setTimeout(fitRoute, 900); }
-  }
-
   function applyView(args) {
     if (args.view_token === viewToken) return;
     var first = viewToken === null;
     viewToken = args.view_token;
     if (args.center && args.zoom) {
-      lastCenter = args.center; lastZoom = args.zoom;
-      pendingView = { center: args.center, zoom: args.zoom };
+      if (first) map.setView(args.center, args.zoom);
+      else map.flyTo(args.center, args.zoom, { duration: 0.8 });
     } else if (first && aoiBounds) {
-      pendingView = { bounds: aoiBounds };
+      map.fitBounds(aoiBounds, { padding: [24, 24] });
     }
-    if (visible()) applyPending(!first);
   }
 
-  // The page width, not this frame's: a frame in an inactive tab can report a tiny width,
-  // which used to shrink the map to its phone height. A phone gets about 60 % of the screen.
-  function pageWidth() {
-    try { if (window.parent && window.parent.innerWidth) return window.parent.innerWidth; } catch (e) { /* cross-origin */ }
-    return window.innerWidth || document.documentElement.clientWidth || 0;
-  }
-  function pageHeight() {
-    try { if (window.parent && window.parent.innerHeight) return window.parent.innerHeight; } catch (e) { /* cross-origin */ }
-    return window.screen ? window.screen.height : 800;
-  }
+  // a phone gets a map about as tall as it is wide, not a fixed 640 px column
   function wantedHeight(h) {
-    var w = pageWidth();
-    if (w && w < 640) return Math.max(360, Math.min(h, Math.round(pageHeight() * 0.6)));
+    var w = window.innerWidth || document.documentElement.clientWidth || 0;
+    if (w && w < 600) return Math.max(380, Math.min(h, Math.round(w * 1.2)));
     return h;
   }
 
   function onRender(args) {
     if (!map) initMap();
-    lastArgsHeight = args.height || 640;
-    var h = wantedHeight(lastArgsHeight);
+    var h = wantedHeight(args.height || 640);
     if (h !== frameHeight) { frameHeight = h; setHeight(h); setTimeout(function () { map.invalidateSize(); updateClip(); }, 60); }
     opacity = typeof args.opacity === "number" ? args.opacity : 0.9;
     setBase(args.basemap);
@@ -481,16 +400,14 @@
     setSide("right", args.right);
     setPoint(args.point);
     applyView(args);
-    setRoute(args.route || null, args.point || null);
     updateClip();
-    wasVisible = visible();
   }
 
   window.addEventListener("message", function (event) {
     var d = event.data;
     if (d && d.type === "streamlit:render") onRender(d.args || {});
   });
-  window.addEventListener("resize", onResize);
+  window.addEventListener("resize", function () { if (map) { map.invalidateSize(); updateClip(); } });
   send("streamlit:componentReady", { apiVersion: 1 });
 })();
 </script>
