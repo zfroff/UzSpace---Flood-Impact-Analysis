@@ -190,7 +190,10 @@ iframe {{ border-radius: 6px; }}
 .pt-head .lbl {{ font-size: 20px; font-weight: 400; color: var(--soft); }}
 .pt-head .coords {{ font-size: 20px; font-weight: 600; color: var(--text); }}
 .readings {{ width: 100%; border-collapse: collapse; font-size: 14px; }}
-.readings th {{ font-size: 12px; line-height: 1.3; color: var(--soft); text-align: right; padding: 0 6px 8px; font-weight: 500; }}
+.readings th {{ font-size: 12px; line-height: 1.3; color: var(--soft); text-align: right; padding: 0 6px 8px; font-weight: 500;
+  white-space: nowrap; }}
+.readings td {{ white-space: nowrap; }}
+.readings-cap {{ font-size: 12px; color: var(--soft); line-height: 1.4; margin: 6px 0 14px; overflow-wrap: anywhere; }}
 .readings th:first-child, .readings td:first-child {{ text-align: left; }}
 .readings td {{ padding: 8px 6px; border-top: 1px solid var(--rule); text-align: right; color: var(--text); }}
 .readings td small {{ display: block; color: var(--soft); font-size: 12px; }}
@@ -207,9 +210,9 @@ iframe {{ border-radius: 6px; }}
 .explain {{ margin-top: 14px; padding: 12px 14px; border-radius: 6px; background: var(--surface);
   color: var(--text); font-size: 14px; line-height: 1.5; }}
 .explain b {{ font-weight: 600; }}
-.facts {{ display: grid; grid-template-columns: minmax(110px, auto) 1fr; gap: 9px 16px; font-size: 14px; margin: 0; }}
-.facts dt {{ color: var(--soft); }}
-.facts dd {{ margin: 0; color: var(--text); }}
+.facts {{ display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 9px 16px; font-size: 14px; margin: 0; }}
+.facts dt {{ color: var(--soft); white-space: nowrap; }}
+.facts dd {{ margin: 0; color: var(--text); min-width: 0; overflow-wrap: anywhere; }}
 .facts dd small {{ color: var(--soft); font-size: 13px; }}
 .swatch {{ display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 7px; }}
 .muted {{ color: var(--soft); }}
@@ -251,7 +254,7 @@ iframe {{ border-radius: 6px; }}
 .bars .nm {{ color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }}
 .bars .nm small {{ color: var(--soft); font-size: 12px; margin-left: 4px; }}
 .bars .tr {{ display: flex; align-items: center; gap: 8px; min-width: 0; }}
-.bars .b {{ height: 10px; border-radius: 1px; flex: none; }}
+.bars .b {{ height: 10px; border-radius: 1px; flex: 0 1 auto; min-width: 2px; max-width: calc(100% - 76px); }}
 .bars .b.dash {{ background: none !important; box-shadow: inset 0 0 0 2px {GEO["road_other"]}; }}
 .bars .vl {{ color: var(--text); white-space: nowrap; font-weight: 600; }}
 .bars .vl small {{ color: var(--soft); font-weight: 400; }}
@@ -305,6 +308,7 @@ iframe {{ border-radius: 6px; }}
 .plist {{ display: grid; gap: 6px; }}
 .plist div {{ display: flex; align-items: baseline; gap: 10px; padding: 8px 12px; background: var(--surface); border-radius: 8px;
   font-size: 14px; color: var(--text); }}
+.plist div {{ flex-wrap: wrap; overflow-wrap: anywhere; }}
 .plist div small {{ color: var(--soft); margin-left: auto; white-space: nowrap; }}
 .pchips {{ display: flex; flex-wrap: wrap; gap: 6px; }}
 .pchips span {{ display: inline-flex; align-items: center; gap: 7px; background: var(--surface); border-radius: 999px;
@@ -323,6 +327,40 @@ iframe {{ border-radius: 6px; }}
 .stMarkdown table.readings td, .stMarkdown table.dt td {{ border: 0; border-top: 1px solid var(--rule); background: transparent; }}
 .stMarkdown dl.facts dt, .stMarkdown dl.facts dd {{ font-size: 14px; line-height: 1.45; }}
 .stMarkdown dl.facts dd small {{ font-size: 13px; }}
+
+/* no horizontal overflow: flex/grid children may shrink below their content, long words wrap */
+[data-testid="stColumn"], [data-testid="stVerticalBlock"], [data-testid="stHorizontalBlock"],
+[data-testid="stElementContainer"], [data-testid="stMarkdownContainer"], [data-testid="stExpanderDetails"] {{ min-width: 0; }}
+.block-container {{ overflow-x: clip; }}
+.pc-line, .pc-coords, .fine, .empty-state, .explain, .tile .t, .tile .s, .kpi .lbl, .kpi .note, .title h1, .title p,
+.hero, .hero-sub, .panel-title, .legend-row, .method li, .pchips span, .banner, .footer {{ overflow-wrap: anywhere; }}
+.tile, .kpi, .card {{ min-width: 0; }}
+.pc-status span {{ min-width: 0; overflow-wrap: anywhere; }}
+[class*="st-key-pri_"] button p, [class*="st-key-top_"] button p {{ overflow-wrap: anywhere; white-space: normal; }}
+.stLinkButton > a p, .stButton > button p {{ overflow-wrap: anywhere; }}
+
+/* radar details: full width under the map, slider left, readings right */
+[class*="st-key-radar_"] {{ margin-top: 14px; }}
+[class*="st-key-radar_"] [data-testid="stExpander"] summary p {{ font-weight: 600; }}
+
+/* tablet: the map row stacks (side panel under the map; in help mode the answer first) */
+@media (max-width: 900px) {{
+  .st-key-help_row [data-testid="stHorizontalBlock"], .st-key-map_row [data-testid="stHorizontalBlock"],
+  .st-key-cmp_detail_row [data-testid="stHorizontalBlock"] {{ flex-wrap: wrap !important; }}
+  .st-key-help_row [data-testid="stHorizontalBlock"] > [data-testid="stColumn"],
+  .st-key-map_row [data-testid="stHorizontalBlock"] > [data-testid="stColumn"],
+  .st-key-cmp_detail_row [data-testid="stHorizontalBlock"] > [data-testid="stColumn"] {{
+    flex: 1 1 100% !important; width: 100% !important; min-width: 100% !important; }}
+  .st-key-help_row [data-testid="stHorizontalBlock"] > [data-testid="stColumn"]:nth-child(2) {{ order: -1; }}
+  /* columns nested in the card (Share / Clear) and in the radar details stay side by side */
+  .st-key-help_row [data-testid="stColumn"] [data-testid="stHorizontalBlock"],
+  .st-key-map_row [data-testid="stColumn"] [data-testid="stHorizontalBlock"],
+  .st-key-cmp_detail_row [data-testid="stColumn"] [data-testid="stHorizontalBlock"] {{ flex-wrap: nowrap !important; }}
+  .st-key-help_row [data-testid="stColumn"] [data-testid="stHorizontalBlock"] > [data-testid="stColumn"],
+  .st-key-map_row [data-testid="stColumn"] [data-testid="stHorizontalBlock"] > [data-testid="stColumn"],
+  .st-key-cmp_detail_row [data-testid="stColumn"] [data-testid="stHorizontalBlock"] > [data-testid="stColumn"] {{
+    flex: 1 1 0 !important; width: auto !important; min-width: 0 !important; order: 0; }}
+}}
 
 /* phone and tablet */
 @media (max-width: 1100px) {{
@@ -347,10 +385,12 @@ iframe {{ border-radius: 6px; }}
   .kpi .val {{ font-size: 21px; }}
   .stTabs [data-baseweb="tab-list"] {{ gap: 20px; }}
   .pc-status {{ font-size: 23px; }}
-  /* help mode: the answer card above the map on a phone */
-  .st-key-help_row [data-testid="stHorizontalBlock"] {{ flex-direction: column-reverse !important; }}
-  .st-key-help_row [data-testid="stHorizontalBlock"] [data-testid="stHorizontalBlock"] {{ flex-direction: column !important; }}
   .hero {{ font-size: 24px; }}
+  /* the folium maps: about 60 % of the screen height instead of a fixed desktop height */
+  iframe[title="streamlit_folium.st_folium"] {{ height: 60vh !important; min-height: 340px; }}
+  .stApp [class*="st-key-radar_"] [data-testid="stHorizontalBlock"] {{ flex-wrap: wrap !important; }}
+  .stApp [class*="st-key-radar_"] [data-testid="stHorizontalBlock"] > [data-testid="stColumn"] {{
+    flex: 1 1 100% !important; width: 100% !important; min-width: 100% !important; }}
   .vcounts {{ grid-template-columns: 1fr 1fr; }}
   .vcounts > div:nth-child(n) {{ border-left: 0; border-top: 1px solid var(--rule); }}
   .vcounts > div:nth-child(even) {{ border-left: 1px solid var(--rule); }}

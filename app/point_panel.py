@@ -2,7 +2,8 @@
 
 Values come from src.safety.point_info.point_info (10 m rasters, read per pixel) and the safety
 result from SafetyIndex.query. This module only formats them. Responders also get a collapsed
-"Radar details" block with the before/after slider and the raw readings.
+"Radar details" block (render_details, full width under the map) with the before/after slider
+and the raw readings.
 """
 from __future__ import annotations
 
@@ -172,7 +173,10 @@ def _route_lines(result: dict | None) -> tuple[list[str], dict | None]:
 
 def render(lat: float, lon: float, result: dict | None, error: str | None, mask_key: float,
            key: str, mode: str = "help", on_clear=None) -> None:
-    """The card for one checked place. mode: "help" (public) or "responders" (adds radar details)."""
+    """The card for one checked place. mode: "help" (public) or "responders" (adds a radar line).
+
+    Responders also call render_details() for the radar slider and readings, outside the card.
+    """
     if error:
         st.error(f"Could not check this place: {error}")
     try:
@@ -206,9 +210,20 @@ def render(lat: float, lon: float, result: dict | None, error: str | None, mask_
                        width="stretch")
         md(f"<div class='fine'>{FOOTNOTE}</div>")
 
-    if mode == "responders" and info is not None:
-        with st.expander("Radar details"):
-            c1, c2 = st.columns([1, 1.1], gap="medium")
+
+def render_details(lat: float, lon: float, mask_key: float, key: str) -> None:
+    """Responders: the before/after radar slider and the raw readings for the checked place.
+
+    Rendered full width under the map (not in the narrow side column): slider on the left,
+    readings on the right; on a narrow screen the two stack.
+    """
+    try:
+        info = cached_point_info(round(lat, 6), round(lon, 6), mask_key)
+    except Exception:  # noqa: BLE001  (the card above already shows the error)
+        return
+    with st.container(key=f"radar_{key}"):
+        with st.expander("Radar details", expanded=False):
+            c1, c2 = st.columns([2, 3], gap="medium")
             with c1:
                 if not compare.render_mini_swipe(lat, lon, CROP_HALF_M, height=300):
                     md("<div class='empty-state'>No radar image here</div>")
@@ -229,8 +244,11 @@ def _readings_table(sar: dict) -> str:
     rows = "".join(
         f"<tr><td>{pol}</td>{cell(sar[f'pre_{p}'])}{cell(sar[f'post_{p}'])}{change(sar[f'pre_{p}'], sar[f'post_{p}'])}</tr>"
         for pol, p in (("VV", "vv"), ("VH", "vh")))
-    return ('<table class="readings"><tr><th>dB, 50 m median</th>'
-            f'<th>{esc(compare.PRE)}</th><th>{esc(compare.POST)}</th><th>Change</th></tr>{rows}</table>')
+    short = (compare.PRE.rsplit(" ", 1)[0], compare.POST.rsplit(" ", 1)[0])  # "23 Apr", "5 May"
+    return ('<table class="readings"><tr><th>VV / VH</th>'
+            f'<th>{esc(short[0])}</th><th>{esc(short[1])}</th><th title="Change, after minus before">Δ</th></tr>'
+            f'{rows}</table><div class="readings-cap">Radar backscatter in dB, 50 m median around the point '
+            f'(2020). Δ = after − before.</div>')
 
 
 def _facts(info: dict) -> str:
@@ -249,6 +267,6 @@ def _facts(info: dict) -> str:
     if pr:
         rows.append(("Priority site", f"#{esc(pr.get('priority_rank'))}, "
                                       f"{safety_ui.fmt_distance(pr.get('distance_m'))}"))
-    return '<dl class="facts" style="margin-top:14px">' + "".join(
+    return '<dl class="facts">' + "".join(
         f"<dt>{k}</dt><dd>{v}</dd>" for k, v in rows) + "</dl>"
 
