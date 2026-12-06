@@ -201,12 +201,14 @@ iframe {{ border-radius: 6px; }}
 .readings td {{ padding: 8px 6px; border-top: 1px solid var(--rule); text-align: right; color: var(--text); }}
 .readings td small {{ display: block; color: var(--soft); font-size: 12px; }}
 .readings td.neg, .readings td.pos {{ color: var(--text); font-weight: 600; }}
-.dbscale {{ position: relative; height: 40px; margin: 16px 0 4px; }}
+.dbscale {{ position: relative; height: 50px; margin: 16px 0 6px; }}
 .dbscale .track {{ position: absolute; left: 0; right: 0; top: 18px; height: 8px; display: flex; border-radius: 2px; overflow: hidden; }}
 .dbscale .track i {{ flex: 1; }}
 .dbscale .water {{ position: absolute; top: 14px; height: 16px; left: 0; border-right: 2px solid var(--accent); }}
 .dbscale .mk {{ position: absolute; top: 0; transform: translateX(-50%); font-size: 12px; font-weight: 600; text-align: center; white-space: nowrap; }}
-.dbscale .mk i {{ display: block; width: 2px; height: 22px; margin: 2px auto 0; }}
+.dbscale .mk i {{ display: block; width: 2px; height: 14px; margin: 2px auto 0; }}
+/* Before sits above the track, After below it, so the labels never collide when the values are close */
+.dbscale .mk.a {{ top: 14px; }} .dbscale .mk.a i {{ margin: 0 auto 2px; }}
 .dbscale .mk.b {{ color: var(--soft); }} .dbscale .mk.b i {{ background: var(--soft); }}
 .dbscale .mk.a {{ color: var(--text); }} .dbscale .mk.a i {{ background: var(--text); }}
 .dbends {{ display: flex; justify-content: space-between; gap: 12px; font-size: 12px; color: var(--soft); }}

@@ -125,7 +125,7 @@ def _db_scale(before, after) -> str:
         '<div class="dbscale">'
         '<div class="track">' + "".join(f'<i style="background:rgb({g},{g},{g})"></i>' for g in range(0, 256, 32)) + '</div>' + f'<div class="water" style="width:{pct(water_db):.1f}%"></div>'
         f'<div class="mk b" style="left:{pct(before):.1f}%">Before<i></i></div>'
-        f'<div class="mk a" style="left:{pct(after):.1f}%">After<i></i></div>'
+        f'<div class="mk a" style="left:{pct(after):.1f}%"><i></i>After</div>'
         '</div>'
         f'<div class="dbends"><span>{_minus(DB_LO)} dB, dark and smooth; open water below {_minus(water_db)} dB</span>'
         f'<span>bright and rough, {DB_HI:.0f} dB</span></div>'
@@ -206,27 +206,30 @@ def _facts(info: dict) -> str:
 
 
 def render(lat: float, lon: float, result: dict | None, error: str | None, mask_key: float,
-           key: str, show_safety: bool = True, on_clear=None) -> None:
-    """The full report for one point."""
+           key: str, show_safety: bool = True, on_clear=None, compact: bool = False) -> None:
+    """The full report for one point. compact: one column, for a side panel next to the map."""
     try:
         info = cached_point_info(round(lat, 6), round(lon, 6), mask_key)
     except Exception as exc:  # noqa: BLE001
         st.error(f"Could not read the data at this point: {type(exc).__name__}: {exc}")
         return
 
-    head_l, head_r = st.columns([5, 1], vertical_alignment="center")
+    head_l, head_r = st.columns([3, 1.3] if compact else [5, 1], vertical_alignment="center")
     with head_l:
         md(f'<div class="pt-head"><span class="lbl">Checked place</span>'
            f'<span class="coords">{lat:.5f}, {lon:.5f}</span>{_status_chips(info, result)}</div>')
     with head_r:
         st.button("Clear point", key=f"clear_{key}", on_click=on_clear, disabled=on_clear is None)
 
-    c1, c2, c3 = st.columns([1.05, 1.2, 1.1], gap="medium")
+    if compact:  # stacked: radar evidence first, then what is on the ground, then the image
+        c2, c3, c1 = st.container(), st.container(), st.container()
+    else:
+        c1, c2, c3 = st.columns([1.05, 1.2, 1.1], gap="medium")
     span_km = int(2 * CROP_HALF_M / 1000 * 10) / 10
     with c1:
         md(f'<div class="card" style="margin-bottom:8px;padding:12px 16px">'
            f'<h4 style="margin:0">Radar before and after here <small>{span_km:g} km square</small></h4></div>')
-        if not compare.render_mini_swipe(lat, lon, CROP_HALF_M, height=330):
+        if not compare.render_mini_swipe(lat, lon, CROP_HALF_M, height=300 if compact else 330):
             md('<div class="empty-state">No radar image at this location.</div>')
         md('<div class="fine" style="margin-top:6px">Sentinel-1 VV at 10 m, centred on the place. '
            'Drag across the image to compare the two dates.</div>')

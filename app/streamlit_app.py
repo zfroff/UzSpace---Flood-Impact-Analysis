@@ -388,15 +388,16 @@ def _point_arg(query):
     return {"lat": lat, "lon": lon, "flooded": bool(result and result.get("in_flood"))}
 
 
-def render_report(query, where: str, show_safety: bool = True) -> None:
+def render_report(query, where: str, show_safety: bool = True, compact: bool = False) -> None:
     if query:
         lat, lon, result, error = query
-        st.markdown("<div style='height:14px'></div>", unsafe_allow_html=True)
+        if not compact:
+            st.markdown("<div style='height:14px'></div>", unsafe_allow_html=True)
         point_panel.render(lat, lon, result, error, MASK_KEY, key=where, show_safety=show_safety,
-                           on_clear=_clear_and_refresh)
+                           on_clear=_clear_and_refresh, compact=compact)
     else:
         theme.md(
-            "<div class='empty-state' style='margin-top:16px'><b>Click anywhere on the map</b> to see "
+            f"<div class='empty-state' style='margin-top:{0 if compact else 16}px'><b>Click anywhere on the map</b> to see "
             "everything the data says about that place: radar before and after, the change, the flood "
             "decision, land cover, the nearest road and the nearest safe place. "
             "Try <b>40.56300, 68.49130</b>, flooded cropland east of the reservoir.</div>"
@@ -404,6 +405,8 @@ def render_report(query, where: str, show_safety: bool = True) -> None:
 
 
 # ---------- swipe compare (fragment: a click reruns only the map views) ----------
+
+CMP_HEIGHT = 560  # px, swipe map and the side panel next to it
 
 @st.fragment(key="cmp_view")
 def compare_view() -> None:
@@ -425,20 +428,26 @@ def compare_view() -> None:
 
     theme.md(f"<div class='mapnote'><span>{esc(theme.PILOT_NOTE)}</span>"
              "<span>Satellite and street basemaps are present day, not May 2020.</span></div>")
-    click = compare.swipe_map(
-        left, right, basemap=basemap, opacity=opacity,
-        aoi_geojson=aoi_geojson(_mtime(paths.AOI_GPKG)), point=_point_arg(query),
-        center=list(ss["map_center"]) if ss["map_center"] else None, zoom=ss["map_zoom"],
-        view_token=ss["view_token"], height=640, key=SWIPE_KEY, on_change=_on_swipe_change,
-    )
-    # Fallback if the callback did not see the click: handle it once with a full rerun.
-    if isinstance(click, dict) and click.get("t") != ss["swipe_seen_t"] and click.get("lat") is not None:
-        ss["swipe_seen_t"] = click.get("t")
-        set_point((click["lat"], click["lon"]))
-        st.rerun()
-    theme.md("<div class='below-map'>Radar: dark means a smooth surface such as open water; new water shows as "
-             "areas that turn dark after the breach.</div>")
-    render_report(query, "cmp")
+    # Map and the place report side by side, same height, so the whole flow fits on one screen
+    # (no page scroll in the demo video). The report scrolls inside its own panel if it is long.
+    col_map, col_panel = st.columns([1.5, 1], gap="medium")
+    with col_map:
+        click = compare.swipe_map(
+            left, right, basemap=basemap, opacity=opacity,
+            aoi_geojson=aoi_geojson(_mtime(paths.AOI_GPKG)), point=_point_arg(query),
+            center=list(ss["map_center"]) if ss["map_center"] else None, zoom=ss["map_zoom"],
+            view_token=ss["view_token"], height=CMP_HEIGHT, key=SWIPE_KEY, on_change=_on_swipe_change,
+        )
+        # Fallback if the callback did not see the click: handle it once with a full rerun.
+        if isinstance(click, dict) and click.get("t") != ss["swipe_seen_t"] and click.get("lat") is not None:
+            ss["swipe_seen_t"] = click.get("t")
+            set_point((click["lat"], click["lon"]))
+            st.rerun()
+        theme.md("<div class='below-map'>Radar: dark means a smooth surface such as open water; new water shows as "
+                 "areas that turn dark after the breach.</div>")
+    with col_panel:
+        with st.container(height=CMP_HEIGHT, border=False, key="cmp_panel"):
+            render_report(query, "cmp", compact=True)
 
 
 # ---------- safe places map (folium, fragment) ----------
