@@ -7,12 +7,15 @@ the 10 dev points (05_validation/dev_examples.gpkg) only.
 Outputs:
   outputs/validation_results.csv  point_id,suggested_label,model_output,category (36 rows)
   outputs/validation_details.csv  extra per-point diagnostics (SAR values, neighbourhood, note)
+  outputs/validation_wilson.csv   detection and false-alarm rates with Wilson 95 % intervals
 
 Run:  python -m src.flood.validate
 """
 from __future__ import annotations
 
 import geo_env  # noqa: F401
+
+import math
 
 import geopandas as gpd
 import numpy as np
@@ -89,6 +92,62 @@ def sample_diagnostics(counts: dict) -> dict:
     }
 
 
+Z95 = 1.959963984540054  # two-sided 95 % normal quantile
+OUT_WILSON = P.OUTPUT_DIR / "validation_wilson.csv"
+WILSON_NOTE = "sample only, not area-wide accuracy; Wilson score interval, 95 %"
+
+
+def wilson_ci(successes: int, trials: int, z: float = Z95) -> tuple[float, float]:
+    """Wilson score interval for a binomial proportion. Returns (low, high); NaN if trials == 0."""
+    if trials <= 0:
+        return float("nan"), float("nan")
+    if not 0 <= successes <= trials:
+        raise ValueError(f"successes {successes} not in 0..{trials}")
+    p = successes / trials
+    z2 = z * z
+    denom = 1 + z2 / trials
+    centre = (p + z2 / (2 * trials)) / denom
+    half = z * math.sqrt(p * (1 - p) / trials + z2 / (4 * trials * trials)) / denom
+    lo = 0.0 if successes == 0 else max(0.0, centre - half)
+    hi = 1.0 if successes == trials else min(1.0, centre + half)
+    return lo, hi
+
+
+def wilson_table(counts: dict) -> pd.DataFrame:
+    """Detection rate and false-alarm rate on the labelled validation points, with Wilson 95 % CIs."""
+    tp = counts["correctly_detected_flooding"]
+    fn = counts["missed_flooding"]
+    fp = counts["false_positives"]
+    tn = counts["correctly_non_flooded"]
+    rows = []
+    for metric, k, n in (("detection_rate", tp, tp + fn), ("false_alarm_rate", fp, fp + tn)):
+        lo, hi = wilson_ci(k, n)
+        rows.append({
+            "metric": metric,
+            "successes": k,
+            "trials": n,
+            "rate": k / n if n else float("nan"),
+            "ci95_low": lo,
+            "ci95_high": hi,
+            "notes": WILSON_NOTE,
+        })
+    return pd.DataFrame(rows, columns=["metric", "successes", "trials", "rate", "ci95_low", "ci95_high", "notes"])
+
+
+def write_wilson(counts: dict | None = None, path=None) -> pd.DataFrame:
+    """Write outputs/validation_wilson.csv. Without counts, reads outputs/validation_results.csv."""
+    if counts is None:
+        cats = pd.read_csv(P.OUT_VALIDATION)["category"]
+        counts = {k: int((cats == k).sum()) for k in CATEGORIES}
+    df = wilson_table(counts)
+    out = df.copy()
+    out[["rate", "ci95_low", "ci95_high"]] = out[["rate", "ci95_low", "ci95_high"]].round(4)
+    path = path or OUT_WILSON
+    path.parent.mkdir(parents=True, exist_ok=True)
+    out.to_csv(path, index=False)
+    return df
+
+
 def run(params: dict | None = None, sar: dict | None = None) -> dict:
     params = params or io.load_params()
     cd = params["change_detection"]
@@ -158,6 +217,7 @@ def run(params: dict | None = None, sar: dict | None = None) -> dict:
     )
 
     diag = sample_diagnostics(counts)
+    wilson = write_wilson(counts)
     print("Validation categories (36 points):")
     for k in CATEGORIES:
         print(f"  {k:30s} {counts[k]:3d}")
@@ -166,7 +226,9 @@ def run(params: dict | None = None, sar: dict | None = None) -> dict:
         f"precision {diag['sample_precision']:.2f}, recall {diag['sample_recall']:.2f}, "
         f"F1 {diag['sample_f1']:.2f}"
     )
-    return {"counts": counts, "diagnostics": diag, "table": df}
+    for r in wilson.itertuples():
+        print(f"  {r.metric}: {r.successes}/{r.trials} = {r.rate:.3f} (Wilson 95 % CI {r.ci95_low:.3f}-{r.ci95_high:.3f})")
+    return {"counts": counts, "diagnostics": diag, "wilson": wilson, "table": df}
 
 
 if __name__ == "__main__":
