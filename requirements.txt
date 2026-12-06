@@ -1,27 +1,30 @@
-numpy>=2.4
-pandas>=3.1
-scipy>=1.17
-rasterio>=1.4.4
-geopandas>=1.2
-pyogrio>=0.13
-shapely>=2.2
-pyproj>=3.7
-matplotlib>=3.11
-scikit-image>=0.26
-folium>=1.0
-pyyaml>=6.0
+# Python 3.13 (versions pinned from the shared .venv)
+
+# Core analysis (Dev A)
+numpy==2.5.5
+pandas==3.1.2
+scipy==1.18.1
+rasterio==1.5.2
+geopandas==1.2.1
+pyogrio==0.13.0
+shapely==2.2.0
+pyproj==3.8.0
+matplotlib==3.11.2
+scikit-image==0.26.0
+folium==1.0.0
+pyyaml==6.0.4
 
 # Web demo, routing, bot (Dev B)
-streamlit>=1.40
-streamlit-folium>=0.22
-networkx>=3.4
-aiogram>=3.15
-python-dotenv>=1.0
+streamlit==1.68.0
+streamlit-folium==0.28.1
+networkx==3.7
+aiogram==3.34.0
+python-dotenv==1.2.4
 
-# Optional (Dev A): run the notebooks and the Sentinel-2 cross-check
-nbclient>=0.10
-ipykernel>=6.29
-pystac-client>=0.8
-planetary-computer>=1.0
-imageio>=2.34
-pytest>=8.0
+# Optional (Dev A): run the notebooks and the Sentinel-2 cross-check, plus tests
+nbclient==0.11.0
+ipykernel==7.4.0
+pystac-client==0.9.1
+planetary-computer==1.0.0
+imageio==2.38.2
+pytest==9.2.0

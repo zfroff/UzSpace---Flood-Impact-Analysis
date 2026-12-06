@@ -1,102 +1,105 @@
-metric,value,unit,notes
-external_source,"Copernicus Emergency Management Service - Global Flood Monitoring (GFM), ensemble flood extent",text,https://global-flood.emergency.copernicus.eu/ ; data via EODC STAC https://stac.eodc.eu/api/v1 collection GFM
-external_post_items,ENSEMBLE_FLOOD_20200505T012956_VV_AS020M_E021N042T3,id,GFM items used for 2020-05-05 (processing version GFM v3.1.0)
-external_pre_items,ENSEMBLE_FLOOD_20200423T012955_VV_AS020M_E021N042T3,id,GFM items used for 2020-04-23 (processing version GFM v3.1.0)
-external_sensor,"Sentinel-1A IW GRDH VV, 20 m Equi7Grid AS020M (EPSG:27703)",text,"ensemble of DLR, LIST and TU Wien algorithms"
-external_image_datetime_utc,2020-05-05T01:29:56Z,datetime,same S1A pass as our post image (S1A_IW_GRDH_1SDV_20200505T012956): date difference 0 days
-ours_image_datetime_utc,2020-05-05T01:29:56Z,datetime,our pre image 2020-04-23T01:29:55Z; breach 2020-05-01 (4 days before both maps)
-external_licence,"Free and open, CEMS terms of service (https://global-flood.emergency.copernicus.eu/terms-of-service/); acknowledge: 'Generated using Copernicus Emergency Management Service information 2020 (GFM)'; contains modified Copernicus Sentinel data 2020",text,
-external_resampling,"nearest, 20 m -> 10 m pack grid (EPSG:32642)",text,raw native-CRS clips in data/extra/benchmark/raw/
-aoi_valid_ha,87612.54,ha,AOI pixels with a valid value in outputs/flood_mask.tif
-external_coverage_pct,100.0,%,share of the AOI with GFM data on 5 May
-ours_flood_total_ha,10230.3,ha,outputs/flood_mask.tif == 1 in AOI
-external_flood_raw_ha,7739.26,ha,GFM ensemble flood == 1 in AOI
-external_flood_on_permanent_water_ha,127.99,ha,GFM flood on permanent_water_mask == 1 (removed before comparison)
-external_flood_on_permanent_water_pct,1.65,%,
-external_flood_ha,7611.27,ha,"GFM flood, permanent water removed (compared)"
-external_exclusion_mask_ha,2019.19,ha,"AOI area where GFM does not map floods (urban, dense vegetation, look-alikes, shadow)"
-external_reference_water_ha,1725.93,ha,GFM reference water (permanent + seasonal) in AOI; GFM never calls it flood
-ours_on_external_exclusion_ha,48.99,ha,our flood where GFM cannot map floods
-ours_on_external_reference_water_ha,35.91,ha,our flood on GFM permanent/seasonal water (not on our permanent_water_mask)
-all_ext_ha,7611.27,ha,"AOI, valid in both maps"
-all_ours_ha,10230.3,ha,
-all_both_ha,7156.76,ha,
-all_ours_only_ha,3073.54,ha,
-all_ext_only_ha,454.51,ha,
-all_iou,0.6698,ratio,intersection / union
-all_pct_external_mapped_by_us,94.03,%,share of GFM flood also in our mask
-all_pct_ours_inside_external,69.96,%,share of our flood also in GFM flood
-gfm_mappable_ext_ha,7611.27,ha,"outside GFM exclusion mask, GFM reference water and permanent water"
-gfm_mappable_ours_ha,10145.4,ha,
-gfm_mappable_both_ha,7156.76,ha,
-gfm_mappable_ours_only_ha,2988.64,ha,
-gfm_mappable_ext_only_ha,454.51,ha,
-gfm_mappable_iou,0.6752,ratio,intersection / union
-gfm_mappable_pct_external_mapped_by_us,94.03,%,share of GFM flood also in our mask
-gfm_mappable_pct_ours_inside_external,70.54,%,share of our flood also in GFM flood
-main_body_ext_ha,6963.9,ha,largest patch of our mask + 500 m; centroid E 458790 N 4491131 (north-east flood body)
-main_body_ours_ha,7753.84,ha,
-main_body_both_ha,6599.71,ha,
-main_body_ours_only_ha,1154.13,ha,
-main_body_ext_only_ha,364.19,ha,
-main_body_iou,0.813,ratio,intersection / union
-main_body_pct_external_mapped_by_us,94.77,%,share of GFM flood also in our mask
-main_body_pct_ours_inside_external,85.12,%,share of our flood also in GFM flood
-rest_ext_ha,647.37,ha,AOI outside the main-body zone
-rest_ours_ha,2476.46,ha,
-rest_both_ha,557.05,ha,
-rest_ours_only_ha,1919.41,ha,
-rest_ext_only_ha,90.32,ha,
-rest_iou,0.217,ratio,intersection / union
-rest_pct_external_mapped_by_us,86.05,%,share of GFM flood also in our mask
-rest_pct_ours_inside_external,22.49,%,share of our flood also in GFM flood
-cropland_ext_ha,3706.33,ha,cropland_mask_2020 == 1
-cropland_ours_ha,5306.99,ha,
-cropland_both_ha,3530.47,ha,
-cropland_ours_only_ha,1776.52,ha,
-cropland_ext_only_ha,175.86,ha,
-cropland_iou,0.6439,ratio,intersection / union
-cropland_pct_external_mapped_by_us,95.26,%,share of GFM flood also in our mask
-cropland_pct_ours_inside_external,66.52,%,share of our flood also in GFM flood
-noncropland_ext_ha,3904.94,ha,cropland_mask_2020 != 1
-noncropland_ours_ha,4923.31,ha,
-noncropland_both_ha,3626.29,ha,
-noncropland_ours_only_ha,1297.02,ha,
-noncropland_ext_only_ha,278.65,ha,
-noncropland_iou,0.6971,ratio,intersection / union
-noncropland_pct_external_mapped_by_us,92.86,%,share of GFM flood also in our mask
-noncropland_pct_ours_inside_external,73.66,%,share of our flood also in GFM flood
-tol20m_pct_external_within_20m_of_ours,99.06,%,GFM flood pixels within 20 m of our flood
-tol20m_pct_ours_within_20m_of_external,75.76,%,our flood pixels within 20 m of GFM flood
-both_gfm_likelihood_median,54.0,0-100,GFM ensemble likelihood (flood probability)
-ours_only_gfm_likelihood_median,20.0,0-100,GFM ensemble likelihood (flood probability)
-external_only_gfm_likelihood_median,48.0,0-100,GFM ensemble likelihood (flood probability)
-member_dlr_flood_ha,8435.08,ha,"GFM DLR algorithm, permanent water removed"
-member_dlr_iou,0.689,ratio,
-member_dlr_pct_mapped_by_us,90.27,%,
-member_dlr_pct_ours_inside,74.43,%,
-member_tuw_flood_ha,9365.58,ha,"GFM TUW algorithm, permanent water removed"
-member_tuw_iou,0.7767,ratio,
-member_tuw_pct_mapped_by_us,88.48,%,
-member_tuw_pct_ours_inside,86.42,%,
-member_list_flood_ha,671.45,ha,"GFM LIST algorithm, permanent water removed"
-member_list_iou,0.0626,ratio,
-member_list_pct_mapped_by_us,95.65,%,
-member_list_pct_ours_inside,6.28,%,
-conf_possible_ha,1596.74,ha,flood_confidence.tif == 1
-conf_possible_pct_inside_external,18.78,%,share of this class that GFM also maps as flood
-conf_likely_ha,5145.11,ha,flood_confidence.tif == 2
-conf_likely_pct_inside_external,57.33,%,share of this class that GFM also maps as flood
-conf_high_confidence_ha,5085.19,ha,flood_confidence.tif == 3
-conf_high_confidence_pct_inside_external,82.73,%,share of this class that GFM also maps as flood
-conf_pct_external_captured_by_high,55.27,%,share of GFM flood with our confidence class >= 3
-conf_pct_external_captured_by_likely_or_high,94.03,%,share of GFM flood with our confidence class >= 2
-conf_pct_external_captured_by_possible_or_more,97.97,%,share of GFM flood with our confidence class >= 1
-external_pre_event_flood_ha,119.52,ha,GFM flood on 2020-04-23T01:29:55Z (before the breach): irrigation / false-alarm level
-external_pre_and_post_flood_ha,0.07,ha,GFM flood on both dates (not new after the breach)
-ours_on_external_pre_event_flood_ha,0.51,ha,our new flood where GFM already saw flood on 23 Apr
-caveat_1,,text,"Same Sentinel-1A acquisition as our post image (2020-05-05 01:29:56 UTC): this benchmarks the algorithm, not the imagery. Both maps share S1 limits (water under canopy, double bounce, 4 days after the breach)."
-caveat_2,,text,"GFM is 20 m (Equi7Grid) and was reprojected to our 10 m grid with nearest neighbour; edges differ by up to one GFM cell, hence the 20 m tolerance metrics."
-caveat_3,,text,"GFM removes its own reference water (permanent + seasonal, from S1 2017-2021) and does not map floods inside its exclusion mask (urban, dense vegetation, water look-alikes, shadow); our map uses permanent_water_mask.tif only."
-caveat_4,,text,"GFM is an automated global product, not a validated local map: it is a second opinion, not ground truth."
-caveat_5,,text,Report only: these numbers were not used to choose or adjust any threshold (dev points only).
+metric,extent,value,unit,notes,iou,precision,recall,f1
+external_source,,"Copernicus Emergency Management Service - Global Flood Monitoring (GFM), ensemble flood extent",text,https://global-flood.emergency.copernicus.eu/ ; data via EODC STAC https://stac.eodc.eu/api/v1 collection GFM,,,,
+external_post_items,,ENSEMBLE_FLOOD_20200505T012956_VV_AS020M_E021N042T3,id,GFM items used for 2020-05-05 (processing version GFM v3.1.0),,,,
+external_pre_items,,ENSEMBLE_FLOOD_20200423T012955_VV_AS020M_E021N042T3,id,GFM items used for 2020-04-23 (processing version GFM v3.1.0),,,,
+external_sensor,,"Sentinel-1A IW GRDH VV, 20 m Equi7Grid AS020M (EPSG:27703)",text,"ensemble of DLR, LIST and TU Wien algorithms",,,,
+external_image_datetime_utc,,2020-05-05T01:29:56Z,datetime,same S1A pass as our post image (S1A_IW_GRDH_1SDV_20200505T012956): date difference 0 days,,,,
+ours_image_datetime_utc,,2020-05-05T01:29:56Z,datetime,our pre image 2020-04-23T01:29:55Z; breach 2020-05-01 (4 days before both maps),,,,
+external_licence,,"Free and open, CEMS terms of service (https://global-flood.emergency.copernicus.eu/terms-of-service/); acknowledge: 'Generated using Copernicus Emergency Management Service information 2020 (GFM)'; contains modified Copernicus Sentinel data 2020",text,,,,,
+external_resampling,,"nearest, 20 m -> 10 m pack grid (EPSG:32642)",text,raw native-CRS clips in data/extra/benchmark/raw/,,,,
+aoi_valid_ha,,87612.54,ha,AOI pixels with a valid value in outputs/flood_mask.tif,,,,
+external_coverage_pct,,100.0,%,share of the AOI with GFM data on 5 May,,,,
+ours_flood_total_ha,,10230.3,ha,outputs/flood_mask.tif == 1 in AOI,,,,
+external_flood_raw_ha,,7739.26,ha,GFM ensemble flood == 1 in AOI,,,,
+external_flood_on_permanent_water_ha,,127.99,ha,GFM flood on permanent_water_mask == 1 (removed before comparison),,,,
+external_flood_on_permanent_water_pct,,1.65,%,,,,,
+external_flood_ha,,7611.27,ha,"GFM flood, permanent water removed (compared)",,,,
+external_exclusion_mask_ha,,2019.19,ha,"AOI area where GFM does not map floods (urban, dense vegetation, look-alikes, shadow)",,,,
+external_reference_water_ha,,1725.93,ha,GFM reference water (permanent + seasonal) in AOI; GFM never calls it flood,,,,
+ours_on_external_exclusion_ha,,48.99,ha,our flood where GFM cannot map floods,,,,
+ours_on_external_reference_water_ha,,35.91,ha,our flood on GFM permanent/seasonal water (not on our permanent_water_mask),,,,
+extent_vs_gfm,conservative,5085.19,ha,"flood_confidence.tif == 3 (high confidence only); value = our extent area; scores vs GFM (7611.27 ha), precision = share of ours in GFM, recall = share of GFM in ours",0.4956,0.8273,0.5527,0.6627
+extent_vs_gfm,headline,10230.3,ha,"flood_mask.tif == 1 (= flood_confidence.tif in 2, 3); the reported map; value = our extent area; scores vs GFM (7611.27 ha), precision = share of ours in GFM, recall = share of GFM in ours",0.6698,0.6996,0.9403,0.8023
+extent_vs_gfm,liberal,11827.04,ha,"flood_confidence.tif in 1, 2, 3 (headline + possible); value = our extent area; scores vs GFM (7611.27 ha), precision = share of ours in GFM, recall = share of GFM in ours",0.6223,0.6305,0.9797,0.7672
+all_ext_ha,,7611.27,ha,"AOI, valid in both maps",,,,
+all_ours_ha,,10230.3,ha,,,,,
+all_both_ha,,7156.76,ha,,,,,
+all_ours_only_ha,,3073.54,ha,,,,,
+all_ext_only_ha,,454.51,ha,,,,,
+all_iou,,0.6698,ratio,intersection / union,,,,
+all_pct_external_mapped_by_us,,94.03,%,share of GFM flood also in our mask,,,,
+all_pct_ours_inside_external,,69.96,%,share of our flood also in GFM flood,,,,
+gfm_mappable_ext_ha,,7611.27,ha,"outside GFM exclusion mask, GFM reference water and permanent water",,,,
+gfm_mappable_ours_ha,,10145.4,ha,,,,,
+gfm_mappable_both_ha,,7156.76,ha,,,,,
+gfm_mappable_ours_only_ha,,2988.64,ha,,,,,
+gfm_mappable_ext_only_ha,,454.51,ha,,,,,
+gfm_mappable_iou,,0.6752,ratio,intersection / union,,,,
+gfm_mappable_pct_external_mapped_by_us,,94.03,%,share of GFM flood also in our mask,,,,
+gfm_mappable_pct_ours_inside_external,,70.54,%,share of our flood also in GFM flood,,,,
+main_body_ext_ha,,6963.9,ha,largest patch of our mask + 500 m; centroid E 458790 N 4491131 (north-east flood body),,,,
+main_body_ours_ha,,7753.84,ha,,,,,
+main_body_both_ha,,6599.71,ha,,,,,
+main_body_ours_only_ha,,1154.13,ha,,,,,
+main_body_ext_only_ha,,364.19,ha,,,,,
+main_body_iou,,0.813,ratio,intersection / union,,,,
+main_body_pct_external_mapped_by_us,,94.77,%,share of GFM flood also in our mask,,,,
+main_body_pct_ours_inside_external,,85.12,%,share of our flood also in GFM flood,,,,
+rest_ext_ha,,647.37,ha,AOI outside the main-body zone,,,,
+rest_ours_ha,,2476.46,ha,,,,,
+rest_both_ha,,557.05,ha,,,,,
+rest_ours_only_ha,,1919.41,ha,,,,,
+rest_ext_only_ha,,90.32,ha,,,,,
+rest_iou,,0.217,ratio,intersection / union,,,,
+rest_pct_external_mapped_by_us,,86.05,%,share of GFM flood also in our mask,,,,
+rest_pct_ours_inside_external,,22.49,%,share of our flood also in GFM flood,,,,
+cropland_ext_ha,,3706.33,ha,cropland_mask_2020 == 1,,,,
+cropland_ours_ha,,5306.99,ha,,,,,
+cropland_both_ha,,3530.47,ha,,,,,
+cropland_ours_only_ha,,1776.52,ha,,,,,
+cropland_ext_only_ha,,175.86,ha,,,,,
+cropland_iou,,0.6439,ratio,intersection / union,,,,
+cropland_pct_external_mapped_by_us,,95.26,%,share of GFM flood also in our mask,,,,
+cropland_pct_ours_inside_external,,66.52,%,share of our flood also in GFM flood,,,,
+noncropland_ext_ha,,3904.94,ha,cropland_mask_2020 != 1,,,,
+noncropland_ours_ha,,4923.31,ha,,,,,
+noncropland_both_ha,,3626.29,ha,,,,,
+noncropland_ours_only_ha,,1297.02,ha,,,,,
+noncropland_ext_only_ha,,278.65,ha,,,,,
+noncropland_iou,,0.6971,ratio,intersection / union,,,,
+noncropland_pct_external_mapped_by_us,,92.86,%,share of GFM flood also in our mask,,,,
+noncropland_pct_ours_inside_external,,73.66,%,share of our flood also in GFM flood,,,,
+tol20m_pct_external_within_20m_of_ours,,99.06,%,GFM flood pixels within 20 m of our flood,,,,
+tol20m_pct_ours_within_20m_of_external,,75.76,%,our flood pixels within 20 m of GFM flood,,,,
+both_gfm_likelihood_median,,54.0,0-100,GFM ensemble likelihood (flood probability),,,,
+ours_only_gfm_likelihood_median,,20.0,0-100,GFM ensemble likelihood (flood probability),,,,
+external_only_gfm_likelihood_median,,48.0,0-100,GFM ensemble likelihood (flood probability),,,,
+member_dlr_flood_ha,,8435.08,ha,"GFM DLR algorithm, permanent water removed",,,,
+member_dlr_iou,,0.689,ratio,,,,,
+member_dlr_pct_mapped_by_us,,90.27,%,,,,,
+member_dlr_pct_ours_inside,,74.43,%,,,,,
+member_tuw_flood_ha,,9365.58,ha,"GFM TUW algorithm, permanent water removed",,,,
+member_tuw_iou,,0.7767,ratio,,,,,
+member_tuw_pct_mapped_by_us,,88.48,%,,,,,
+member_tuw_pct_ours_inside,,86.42,%,,,,,
+member_list_flood_ha,,671.45,ha,"GFM LIST algorithm, permanent water removed",,,,
+member_list_iou,,0.0626,ratio,,,,,
+member_list_pct_mapped_by_us,,95.65,%,,,,,
+member_list_pct_ours_inside,,6.28,%,,,,,
+conf_possible_ha,,1596.74,ha,flood_confidence.tif == 1,,,,
+conf_possible_pct_inside_external,,18.78,%,share of this class that GFM also maps as flood,,,,
+conf_likely_ha,,5145.11,ha,flood_confidence.tif == 2,,,,
+conf_likely_pct_inside_external,,57.33,%,share of this class that GFM also maps as flood,,,,
+conf_high_confidence_ha,,5085.19,ha,flood_confidence.tif == 3,,,,
+conf_high_confidence_pct_inside_external,,82.73,%,share of this class that GFM also maps as flood,,,,
+conf_pct_external_captured_by_high,,55.27,%,share of GFM flood with our confidence class >= 3,,,,
+conf_pct_external_captured_by_likely_or_high,,94.03,%,share of GFM flood with our confidence class >= 2,,,,
+conf_pct_external_captured_by_possible_or_more,,97.97,%,share of GFM flood with our confidence class >= 1,,,,
+external_pre_event_flood_ha,,119.52,ha,GFM flood on 2020-04-23T01:29:55Z (before the breach): irrigation / false-alarm level,,,,
+external_pre_and_post_flood_ha,,0.07,ha,GFM flood on both dates (not new after the breach),,,,
+ours_on_external_pre_event_flood_ha,,0.51,ha,our new flood where GFM already saw flood on 23 Apr,,,,
+caveat_1,,,text,"Same Sentinel-1A acquisition as our post image (2020-05-05 01:29:56 UTC): this benchmarks the algorithm, not the imagery. Both maps share S1 limits (water under canopy, double bounce, 4 days after the breach).",,,,
+caveat_2,,,text,"GFM is 20 m (Equi7Grid) and was reprojected to our 10 m grid with nearest neighbour; edges differ by up to one GFM cell, hence the 20 m tolerance metrics.",,,,
+caveat_3,,,text,"GFM removes its own reference water (permanent + seasonal, from S1 2017-2021) and does not map floods inside its exclusion mask (urban, dense vegetation, water look-alikes, shadow); our map uses permanent_water_mask.tif only.",,,,
+caveat_4,,,text,"GFM is an automated global product, not a validated local map: it is a second opinion, not ground truth.",,,,
+caveat_5,,,text,Report only: these numbers were not used to choose or adjust any threshold (dev points only).,,,,

@@ -438,6 +438,131 @@ def check_flood_is_decrease(ctx):
     return f"all flood pixels have filtered dVV < {cd['vv_diff_max_db']} dB (decrease only)"
 
 
+
+# --- report-only extras (validation CIs, S2 cross-check, GFM benchmark)
+
+OUT_WILSON = P.OUTPUT_DIR / "validation_wilson.csv"
+OUT_S2 = P.OUTPUT_DIR / "s2_crosscheck.csv"
+OUT_S2_MISSES = P.OUTPUT_DIR / "s2_misses.csv"
+OUT_BENCHMARK = P.OUTPUT_DIR / "benchmark_comparison.csv"
+EXTENTS = ("conservative", "headline", "liberal")
+WILSON_COLUMNS = ["metric", "successes", "trials", "rate", "ci95_low", "ci95_high", "notes"]
+BENCHMARK_COLUMNS = ["metric", "extent", "value", "unit", "notes", "iou", "precision", "recall", "f1"]
+SCORE_TOL = 1e-3  # values are stored rounded to 4 decimals
+
+
+def _optional(path) -> bool:
+    """True if a report-only output exists. These steps are optional in run_pipeline (they need downloads)."""
+    return path.exists() and path.stat().st_size > 0
+
+
+def _check_scores(name, iou, prec, rec, f1):
+    for k, x in (("iou", iou), ("precision", prec), ("recall", rec), ("f1", f1)):
+        need(0.0 <= x <= 1.0, f"{name}: {k} = {x} not in [0, 1]")
+    want = 2 * prec * rec / (prec + rec) if prec + rec > 0 else 0.0
+    need(abs(f1 - want) <= SCORE_TOL, f"{name}: f1 {f1} != 2PR/(P+R) {want:.4f}")
+    need(iou <= min(prec, rec) + SCORE_TOL, f"{name}: iou {iou} > min(precision, recall)")
+
+
+def check_wilson(ctx):
+    need(OUT_WILSON.exists(), f"{OUT_WILSON.name} missing (written by validate.run)")
+    w = ctx.csv(OUT_WILSON)
+    need(list(w.columns) == WILSON_COLUMNS, f"columns {list(w.columns)}")
+    need(list(w["metric"]) == ["detection_rate", "false_alarm_rate"], f"metrics {list(w['metric'])}")
+    vc = ctx.csv(P.OUT_VALIDATION)["category"].value_counts().to_dict()
+    tp, fn = vc.get("correctly_detected_flooding", 0), vc.get("missed_flooding", 0)
+    fp, tn = vc.get("false_positives", 0), vc.get("correctly_non_flooded", 0)
+    unc = vc.get("uncertain_cases", 0)
+    expect = {"detection_rate": (tp, tp + fn), "false_alarm_rate": (fp, fp + tn)}
+    from src.flood.validate import wilson_ci
+    for row in w.itertuples(index=False):
+        k, n = int(row.successes), int(row.trials)
+        need((k, n) == expect[row.metric], f"{row.metric}: {k}/{n} != validation_results.csv {expect[row.metric]}")
+        rate, lo, hi = float(row.rate), float(row.ci95_low), float(row.ci95_high)
+        need(0.0 <= lo <= rate <= hi <= 1.0, f"{row.metric}: not 0 <= low <= rate <= high <= 1 ({lo}, {rate}, {hi})")
+        need(abs(rate - k / n) <= SCORE_TOL, f"{row.metric}: rate {rate} != {k}/{n}")
+        wl, wh = wilson_ci(k, n)
+        need(abs(lo - wl) <= SCORE_TOL and abs(hi - wh) <= SCORE_TOL,
+             f"{row.metric}: CI ({lo}, {hi}) != Wilson ({wl:.4f}, {wh:.4f})")
+        need("sample only" in row.notes, f"{row.metric}: note must say 'sample only'")
+    need(tp + fn + fp + tn + unc == 36, f"trials + uncertain = {tp + fn + fp + tn + unc}, not 36")
+    return (f"detection {tp}/{tp + fn}, false alarm {fp}/{fp + tn} (+{unc} uncertain = 36 points); "
+            "rates and Wilson CIs in [0,1]")
+
+
+def check_s2_crosscheck(ctx):
+    if not _optional(OUT_S2):
+        return f"skipped: {OUT_S2.name} not present (optional step)"
+    s = ctx.csv(OUT_S2)
+    need(list(s.columns) == ["metric", "value", "unit", "notes"], f"columns {list(s.columns)}")
+    # (sar_only_post_mndwi_median is written twice with the same value, so names are not checked unique)
+    v = dict(zip(s["metric"], s["value"]))
+    ext_names = s.loc[s["metric"].str.startswith("extent_"), "metric"]
+    need(ext_names.is_unique, "duplicate extent rows")
+    keys = [f"extent_{e}_{m}" for e in EXTENTS for m in ("sar_ha", "both_ha", "iou", "precision", "recall", "f1")]
+    missing = [k for k in keys if k not in v]
+    need(not missing, f"missing extent rows: {missing}")
+    f = {k: float(v[k]) for k in keys}
+    for e in EXTENTS:
+        _check_scores(f"S2 {e}", *(f[f"extent_{e}_{m}"] for m in ("iou", "precision", "recall", "f1")))
+        need(f[f"extent_{e}_both_ha"] <= f[f"extent_{e}_sar_ha"] + AREA_TOL_HA, f"S2 {e}: both_ha > sar_ha")
+    a = [f[f"extent_{e}_sar_ha"] for e in EXTENTS]
+    r = [f[f"extent_{e}_recall"] for e in EXTENTS]
+    need(a == sorted(a) and r == sorted(r), f"extents not nested: areas {a}, recall {r}")
+    need(abs(f["extent_headline_sar_ha"] - float(v["t0.0_clean_sar_flood_ha"])) <= AREA_TOL_HA,
+         "headline extent area != t0.0_clean_sar_flood_ha")
+    need(abs(f["extent_headline_iou"] - float(v["t0.0_clean_iou"])) <= SCORE_TOL, "headline IoU != t0.0_clean_iou")
+    return "3 extents; scores in [0,1], F1 = 2PR/(P+R), nested; headline == t0.0_clean rows: " + ", ".join(
+        f"{e} F1 {f[f'extent_{e}_f1']:.3f}" for e in EXTENTS)
+
+
+def check_s2_misses(ctx):
+    if not _optional(OUT_S2_MISSES):
+        return f"skipped: {OUT_S2_MISSES.name} not present (optional step)"
+    m = ctx.csv(OUT_S2_MISSES)
+    need(list(m.columns) == ["metric", "value", "unit", "notes"], f"columns {list(m.columns)}")
+    need(m["metric"].is_unique, "duplicate metric names")
+    num = m[m["unit"] != "text"]
+    val = _num(num["value"])
+    need(np.isfinite(val).all(), "non-finite values")
+    pct = val[num["unit"] == "%"]
+    need(((pct >= 0) & (pct <= 100)).all(), f"% values outside [0, 100]: {pct[(pct < 0) | (pct > 100)].tolist()}")
+    v = dict(zip(num["metric"], val))
+    for k in ("s2_new_water_ha", "miss_ha", "miss_pct_of_s2_new_water"):
+        need(k in v, f"missing row {k}")
+    expect = 100 * v["miss_ha"] / v["s2_new_water_ha"] if v["s2_new_water_ha"] > 0 else 0.0
+    need(abs(v["miss_pct_of_s2_new_water"] - expect) <= 0.01, "miss_pct != miss_ha / s2_new_water_ha")
+    if _optional(OUT_S2):
+        s = dict(zip(ctx.csv(OUT_S2)["metric"], ctx.csv(OUT_S2)["value"]))
+        need(abs(v["miss_ha"] - float(s["s2_only_ha"])) <= AREA_TOL_HA, "miss_ha != s2_crosscheck s2_only_ha")
+        rec = float(s["extent_headline_recall"])
+        need(abs(v["miss_pct_of_s2_new_water"] / 100 - (1 - rec)) <= SCORE_TOL, "miss_pct != 1 - headline recall")
+    return f"{len(m)} rows; % in [0,100]; miss {v['miss_ha']:.2f} ha = {v['miss_pct_of_s2_new_water']:.2f} % = 1 - recall"
+
+
+def check_benchmark(ctx):
+    if not _optional(OUT_BENCHMARK):
+        return f"skipped: {OUT_BENCHMARK.name} not present (optional step)"
+    b = ctx.csv(OUT_BENCHMARK)
+    need(list(b.columns) == BENCHMARK_COLUMNS, f"columns {list(b.columns)}")
+    ext = b[b["metric"] == "extent_vs_gfm"]
+    need(list(ext["extent"]) == list(EXTENTS), f"extent_vs_gfm rows {list(ext['extent'])}")
+    need((b.loc[b["metric"] != "extent_vs_gfm", ["extent", "iou", "precision", "recall", "f1"]] == "").all().all(),
+         "score columns filled on non-extent rows")
+    sc = {e: [float(x) for x in r] for e, *r in ext[["extent", "iou", "precision", "recall", "f1"]].itertuples(index=False)}
+    for e in EXTENTS:
+        _check_scores(f"GFM {e}", *sc[e])
+    area = dict(zip(ext["extent"], _num(ext["value"])))
+    a = [area[e] for e in EXTENTS]
+    need(a == sorted(a), f"extent areas not nested: {a}")
+    need(abs(area["headline"] - ctx.summary["likely_newly_flooded_area"]) <= AREA_TOL_HA,
+         f"headline extent {area['headline']} ha != summary flood area")
+    need(abs(sc["headline"][0] - float(dict(zip(b["metric"], b["value"]))["all_iou"])) <= SCORE_TOL,
+         "headline IoU != all_iou")
+    return "3 extents; scores in [0,1], F1 = 2PR/(P+R), nested; headline = summary area: " + ", ".join(
+        f"{e} F1 {sc[e][3]:.3f}" for e in EXTENTS)
+
+
 CHECKS = [
     ("required outputs exist", check_files_exist),
     ("summary: template columns/metrics/units/notes", check_summary_shape),
@@ -458,6 +583,10 @@ CHECKS = [
     ("flood_mask.tif: grid, values, perm water, AOI", check_flood_mask_raster),
     ("exposed_cropland.tif: grid, values, consistency", check_cropland_raster),
     ("flood_mask: decrease-only rule", check_flood_is_decrease),
+    ("validation_wilson.csv: counts, rates, Wilson CIs", check_wilson),
+    ("s2_crosscheck.csv: 3 extents (report-only)", check_s2_crosscheck),
+    ("s2_misses.csv: schema, % range, = 1 - recall", check_s2_misses),
+    ("benchmark_comparison.csv: 3 extents vs GFM", check_benchmark),
 ]
 
 

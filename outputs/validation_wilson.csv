@@ -1,0 +1,3 @@
+metric,successes,trials,rate,ci95_low,ci95_high,notes
+detection_rate,10,14,0.7143,0.4535,0.8828,"sample only, not area-wide accuracy; Wilson score interval, 95 %"
+false_alarm_rate,0,14,0.0,0.0,0.2153,"sample only, not area-wide accuracy; Wilson score interval, 95 %"

@@ -97,6 +97,24 @@ s2_only_post_mndwi_median,0.6226,MNDWI,S2 4 May
 neither_post_vv_db_median,-8.45,dB,S1 VV 5 May
 neither_delta_vv_db_median,2.07,dB,S1 VV post - pre (unfiltered)
 neither_post_mndwi_median,-0.2356,MNDWI,S2 4 May
+extent_conservative_sar_ha,4279.17,ha,"high confidence only (class 3); vs S2 new water t=0 cleaned, clear both dates"
+extent_conservative_both_ha,4143.09,ha,
+extent_conservative_iou,0.3476,ratio,
+extent_conservative_precision,0.9682,ratio,share of our extent that S2 sees as new water
+extent_conservative_recall,0.3516,ratio,share of S2 new water inside our extent
+extent_conservative_f1,0.5158,ratio,2PR/(P+R)
+extent_headline_sar_ha,8385.81,ha,"classes 2+3 = flood_mask.tif == 1; vs S2 new water t=0 cleaned, clear both dates"
+extent_headline_both_ha,7866.64,ha,
+extent_headline_iou,0.6394,ratio,
+extent_headline_precision,0.9381,ratio,share of our extent that S2 sees as new water
+extent_headline_recall,0.6676,ratio,share of S2 new water inside our extent
+extent_headline_f1,0.78,ratio,2PR/(P+R)
+extent_liberal_sar_ha,9500.46,ha,"headline + possible band (classes 1+2+3); vs S2 new water t=0 cleaned, clear both dates"
+extent_liberal_both_ha,8643.36,ha,
+extent_liberal_iou,0.6837,ratio,
+extent_liberal_precision,0.9098,ratio,share of our extent that S2 sees as new water
+extent_liberal_recall,0.7335,ratio,share of S2 new water inside our extent
+extent_liberal_f1,0.8122,ratio,2PR/(P+R)
 caveat_1,,text,"Timing: S2 post image is 2020-05-04 ~11:16 local (06:16 UTC); the S1 post pass is 2020-05-05 ~06:30 local, ~19 h later. Water can drain from or spread into fields in between."
 caveat_2,,text,MNDWI misses water under crop/tree canopy (where SAR double-bounce may also hide it) and can flag very wet bare soil as water.
 caveat_3,,text,"B11 is 20 m, so MNDWI is effectively 20 m: narrow channels and flood edges are smoothed."

@@ -44,12 +44,31 @@ Asosiy suv massivi (7 445 ga, 73 %) shimoli-sharqdagi tekislikda joylashgan. A37
 
 36 ta tekshiruv nuqtasi boʻyicha (etalon — Sentinel-2, 19-aprel va 4-may): **10** ta toʻgʻri aniqlangan suv bosish,
 **0** ta notoʻgʻri signal, **4** ta oʻtkazib yuborilgan, **14** ta toʻgʻri aniqlangan quruq joy, **8** ta noaniq holat.
+Aniqlash ulushi **10/14 = 71 %** (95 % Wilson oraligʻi **45–88 %**), notoʻgʻri signal ulushi **0/14 = 0 %**
+(**0–22 %**).
 **36 ta nuqta — bu tanlab tekshirish, butun hudud boʻyicha aniqlik emas.** Shuning uchun butun xaritani Sentinel-2
 bilan solishtirdik: radar aniqlagan suvning **94 %** i yangi suv sifatida tasdiqlanadi, IoU **0,64** (asosiy massivda
 **0,85**). Asosiy massivdan tashqarida radar sayoz suvning bir qismini koʻrmaydi, shuning uchun yakuniy raqamlar
 haqiqiydan kamroq boʻlishi ehtimoli yuqori. Copernicus EMS Global Flood Monitoring (GFM) xaritasi bilan (5-maydagi
 oʻsha Sentinel-1A oʻtishi) solishtirganda: GFM suv bosgan hududining **94 %** ini biz ham aniqlaymiz, IoU **0,67**.
 Ikkala solishtirish ham chegaraviy qiymatlar qotirilgandan keyin bajarilgan va sozlashga taʼsir qilmagan.
+
+Ishonch darajasi boʻyicha uchta chegara varianti (IoU / aniqlik / toʻliqlik / F1):
+
+| Chegara | Maydon | Sentinel-2 ga nisbatan | GFM ga nisbatan |
+|---|---:|---|---|
+| Tor (faqat yuqori ishonch) | 5 085 ga | 0,35 / 0,97 / 0,35 / 0,52 | 0,50 / 0,83 / 0,55 / 0,66 |
+| **Asosiy** (`flood_mask.tif`) | **10 230 ga** | 0,64 / 0,94 / 0,67 / 0,78 | 0,67 / 0,70 / 0,94 / 0,80 |
+| Keng (+ ehtimoliy) | 11 827 ga | 0,68 / 0,91 / 0,73 / 0,81 | 0,62 / 0,63 / 0,98 / 0,77 |
+
+Sentinel-2 ga nisbatan eng yaxshi F1 keng chegarada, GFM ga nisbatan — asosiy chegarada. Faqat hisobot uchun: asosiy
+xarita oʻzgartirilmagan.
+
+**Radar nimani koʻrmaydi.** Sentinel-2 aniqlagan yangi suvning **3 917 ga** (**33 %**) qismi bizning xaritamizga
+kirmagan. Bu piksellarning **52 %** i suv bosgan hudud chetidan 50 m ichida (20 m aniqlik va 19 soatlik vaqt farqi).
+**77 %** ida VV aniq pasaymagan (ΔVV ≥ −3 dB), yarmida VV deyarli oʻzgarmagan: 5-mayda radar u yerda ochiq suvni
+koʻrmagan (sayoz suv, ekin ostidagi suv yoki suv allaqachon ketgan). Bu piksellarning **58 %** i ekin maydonlarida,
+**20 %** i “ehtimoliy” suv bosish oraligʻida.
 
 ## Suvning chekinishi (faqat hisobot uchun)
 
@@ -77,6 +96,10 @@ Oʻzgartirilgan Copernicus Sentinel-1 va Sentinel-2 maʼlumotlari (2020); ESA Wo
 JRC Global Surface Water (Pekel va boshq., 2016); © OpenStreetMap ishtirokchilari (ODbL); Copernicus EMS Global Flood
 Monitoring (Copernicus Emergency Management Service maʼlumotlari, 2020); JRC GHSL R2023A © European Union (CC BY 4.0);
 WorldPop 2020 (CC BY 4.0); Copernicus DEM GLO-30.
+
+## Litsenziya
+
+Kod — MIT (qarang: [LICENSE](../LICENSE)); maʼlumotlar oʻz litsenziyalarini saqlaydi (yuqoriga qarang).
 
 ## Sunʼiy intellektdan foydalanish
 

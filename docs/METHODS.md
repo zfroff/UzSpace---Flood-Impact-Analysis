@@ -190,6 +190,9 @@ per-point evidence table, `outputs/validation_details.csv`.
 On the 28 labelled points: precision 1.00, recall 0.71, F1 0.83. **36 points cannot estimate area-wide accuracy.**
 The reference is optical, from one day earlier, and the points are stratified, not random.
 
+Wilson 95 % intervals (`outputs/validation_wilson.csv`): detection rate 10/14 = 0.71 (0.45–0.88), false-alarm rate
+0/14 = 0.00 (0.00–0.22). The intervals are wide because the sample is small.
+
 ### Examples
 
 - **Correctly detected: VAL-12** (other land cover). VV fell 11.2 dB to −19.8 dB, a clean switch from rough land
@@ -236,6 +239,17 @@ patches under 20 px removed.
 
 MNDWI thresholds of 0.1 and 0.2 give IoU 0.66 and 0.67, and the share of SAR flood confirmed stays about 94 %.
 
+**By confidence extent** (same reference and comparison area; `extent_*` rows):
+
+| Our extent | SAR area in comparison (ha) | Precision | Recall | F1 | IoU |
+|---|---:|---:|---:|---:|---:|
+| High confidence only (class 3) | 4,279 | 0.97 | 0.35 | 0.52 | 0.35 |
+| Headline (classes 2+3 = `flood_mask.tif`) | 8,386 | 0.94 | 0.67 | **0.78** | 0.64 |
+| Incl. "possible" (classes 1+2+3) | 9,500 | 0.91 | 0.73 | **0.81** | 0.68 |
+
+Adding the "possible" band raises recall more than it lowers precision, so against Sentinel-2 the upper estimate
+scores slightly better than the headline.
+
 **How to read it:**
 
 - **The SAR map is reliable where it says "flood".** 94 % of it is also new water optically. In the main body the
@@ -248,9 +262,12 @@ MNDWI thresholds of 0.1 and 0.2 give IoU 0.66 and 0.67, and the share of SAR flo
 - **SAR misses about a third of the S2 new water (3,917 ha), mostly outside the main body.**
   - It lies along the two NW–SE canal corridors and the eastern edge; 52 % of it is within 50 m of the SAR flood
     edge.
-  - Radar barely changed there (median ΔVV −0.7 dB). That fits shallow water among standing crops (double bounce),
-    water that drained in those 19 hours, and possibly irrigation water already present: S2's "before" image is
-    4 days earlier than S1's.
+  - Radar barely changed there (median ΔVV −0.7 dB unfiltered, −1.0 dB after Lee 5 × 5; post VV −11.4 dB).
+    `outputs/s2_misses.csv` breaks it down: 50 % has no VV drop of even 1 dB, 86 % is brighter than −15 dB, 77 %
+    fails the ΔVV rule, and only 0.7 % passes every pixel rule. S2 still sees clear water there (median MNDWI 0.62).
+    So the radar saw no open water on 5 May. That fits water that drained in those 19 hours, shallow water among
+    standing crops (double bounce; 58 % is cropland), and possibly irrigation water already present: S2's "before"
+    image is 4 days earlier than S1's. 20 % of the misses (777 ha) is in our "possible" band.
   - This agrees with the four missed validation points, and it means **our totals outside the main body are
     conservative**.
 - **18 % of the SAR flood (1,844 ha) could not be checked.** It was under cloud on 4 May, or classed by S2 as
@@ -283,6 +300,17 @@ flood extent:
 | Whole AOI | 10,230 | 7,611 | **0.67** | **94 %** | 70 % |
 | Main NE body (+500 m) | 7,754 | 6,964 | 0.81 | 95 % | 85 % |
 | Rest | 2,476 | 647 | 0.22 | 86 % | 22 % |
+
+**By confidence extent** (`extent_vs_gfm` rows; precision = share of ours in GFM, recall = share of GFM in ours):
+
+| Our extent | Area (ha) | Precision | Recall | F1 | IoU |
+|---|---:|---:|---:|---:|---:|
+| High confidence only | 5,085 | 0.83 | 0.55 | 0.66 | 0.50 |
+| Headline | 10,230 | 0.70 | 0.94 | **0.80** | 0.67 |
+| Incl. "possible" | 11,827 | 0.63 | 0.98 | 0.77 | 0.62 |
+
+GFM maps less than our headline, so against GFM the headline scores best; the upper estimate adds area that GFM
+mostly does not map.
 
 **Findings:**
 
@@ -449,7 +477,7 @@ map is physically plausible, not applied.
 
 ## 8. Reproducibility
 
-- **Automatic check.** The pipeline ends with `src/flood/check_outputs.py`, which runs 19 checks recomputed
+- **Automatic check.** The pipeline ends with `src/flood/check_outputs.py`, which runs 23 checks recomputed
   directly from the files:
   - template columns, metric order and units;
   - area = flood pixels × 0.01 ha, and cropland and road totals consistent across the summary, the CSV, the GPKG
@@ -458,7 +486,9 @@ map is physically plausible, not applied.
   - 36 validation rows with uncertain = 8, and `model_output` re-sampled from the mask;
   - priority points inside the AOI in EPSG:4326;
   - 0 flood pixels on permanent water or outside the AOI;
-  - every flood pixel a backscatter decrease.
+  - every flood pixel a backscatter decrease;
+  - Wilson intervals match the validation counts; Sentinel-2 and GFM extent scores are in [0, 1], F1 = 2PR/(P+R),
+    and areas grow from high confidence to "possible" (these two are skipped if the optional step did not run).
 
   Run it alone with `python -m src.flood.check_outputs`. It exits 1 on any failure.
 - **Notebooks.** `notebooks/01_explore.ipynb` covers the data checks and the before/after SAR images, and
@@ -491,3 +521,388 @@ The team used AI coding assistants (Claude Code) to draft and refactor Python mo
 study and draft this document. The team chose every method and parameter, checked every number against the
 pipeline output, and confirmed the tuning used only the 10 dev points. The AI did not label data or produce any
 validation reference.
+
+## 11. Details moved from the README
+
+The README was shortened to about 180 lines. Everything it used to say that is not repeated there is kept here.
+Paths are relative to the repository root unless they are links.
+
+### Results notes
+
+- All numbers were computed inside `01_aoi/pilot_boundary.gpkg` (87,612.54 ha) in EPSG:32642.
+- Likely newly flooded area: 10,230.30 ha in 921 patches. Permanent water and Sardoba reservoir drawdown excluded.
+- Potentially exposed cropland: 5,306.99 ha (`cropland_mask_2020 == 1`, WorldCover 2020 class 40). This is 52 % of the
+  flood and 8.3 % of all cropland in the pilot area.
+- Roads: 32.34 km drivable, 75.77 km all classes, of which 39.01 km is `track`. Both indicative.
+- Priority locations: 15, ranked, each with a reason and a confidence level.
+- Moving the water threshold by ±1 dB gives 9,000 to 10,985 ha. The confidence layer gives 5,085 ha (high confidence
+  only) to 11,827 ha (including "possible"), see `outputs/flood_area_range.csv`.
+- "Potentially exposed" means the asset lies inside the mapped flood footprint. It does not mean confirmed damage, road
+  closure, or that people were present.
+
+### Team: detailed contributions
+
+- **Zafarbek Soipov (Dev A, analysis core).** SAR change detection and the flood mask (Lee 5 × 5 filter, ΔVV < −3 dB,
+  post VV < −15 dB, ΔVH < −1 dB, permanent water excluded, patches < 20 px removed, tuned on the 10 dev points only).
+  Exposure (cropland, roads by class), validation on the 36 points, priority locations, confidence range, Sentinel-2
+  cross-check, Copernicus EMS GFM benchmark, people and buildings exposure, terrain check, flood recession time series,
+  tests and GitHub Actions CI, METHODS in English, Russian and Uzbek. Code: `src/flood/`, `config/`, `outputs/`,
+  `tests/`, `notebooks/`, `docs/METHODS*.md`.
+- **Elyorbek Raxmatullaev (Dev B, product).** Web demo: swipe comparison of before/after radar and other layers, a
+  click-a-place evidence report, safe places and evacuation routes on dry roads, deep links. Telegram bot. Server
+  deployment (nginx, HTTPS, systemd, auto-update). README, demo video script, pitch. Code: `app/`, `bot/`,
+  `src/safety/`, `deploy/`, `README.md`, `docs/DEMO_SCRIPT.md`, `docs/PITCH.md`.
+
+### What the web demo and bot do
+
+1. **Flood mapping.** Smooth open water reflects radar away from the satellite, so new water makes backscatter
+   **drop**. A pixel counts as likely new flood when VV and VH both darken between 23 April and 5 May and the 5 May
+   image is dark enough to be open water. Permanent water is removed. Because only decreases count, drained reservoir
+   margins (where backscatter went *up*) are never counted.
+2. **Exposure.** The flood extent is intersected with WorldCover 2020 cropland and OpenStreetMap roads. Road length is
+   the geometry clipped to the flood, reported for drivable roads, all roads, and per `highway` class.
+3. **Priority locations.** 15 ranked places to inspect first: flooded drivable road stretches, large flooded cropland
+   blocks, settlements at the flood edge, and one high-impact uncertain zone.
+4. **Checks.** The 36-point sample check in the brief's 5 categories. Report-only comparisons with Sentinel-2 and with
+   Copernicus EMS GFM. A confidence range, a terrain plausibility check, and people and buildings exposure (indicative).
+5. **Web demo** (https://uzspace.raxel.uz):
+   - **Swipe compare.** Drag a divider between any two layers: radar before and after (VV, VH), the VV change, likely
+     new flood, permanent water, cropland, WorldCover, or a present-day basemap.
+   - **Click-a-place report.** Click any point, or type coordinates, to see radar values before and after, the change,
+     whether the rule flagged it and why, land cover, the nearest road and the nearest safe place.
+   - **Safe places and routes.** Flood status of 110 schools, kindergartens, clinics, hospitals, community centres and
+     public buildings from OSM, and an indicative route by dry road to the nearest safe one.
+   - **Two modes.** "I need help": use your location or tap the map to see whether you are in the flood zone, the
+     nearest safe place and a route by dry roads (with a Google Maps link). "Responders": alert panel with a
+     ready-to-send summary for emergency services, map & routes, swipe compare, roads & validation, and a short method.
+   - **Deep links.** `https://uzspace.raxel.uz/?lat=40.563&lon=68.4913` opens a place directly.
+6. **Telegram bot** ([@uzsp_h_bot](https://t.me/uzsp_h_bot)). Inline buttons: demo points (one flooded, one dry),
+   "check my location", overall impact, and about the data. You can also send a location or type `lat, lon`. The reply
+   is a map and a short answer: inside or outside the mapped flood, distance to the water, the nearest safe place and a
+   route. Buttons under the reply show the before/after radar, all data for the point, and a link to the web map.
+
+The web map and the bot are a **post-event lookup** based on one flood snapshot (5 May 2020). They are not a forecast
+or a live warning system.
+
+### Method table
+
+| Step | Choice | Why |
+|---|---|---|
+| Input | Sentinel-1A IW GRD gamma0 RTC, dB, VV and VH, 10 m. Pre 2020-04-23, post 2020-05-05, both 01:30 UTC, relative orbit 151 descending | Supplied pair, same orbit and geometry |
+| Speckle filter | **Lee 5 × 5**, in linear power (ENL 4.4), on all four images | See below |
+| Change in VV (post − pre) | **< −3 dB**, decreases only | A 3 dB drop means the returned power halved. An absolute difference would also count the brightening of drained reservoir margins and growing crops. |
+| Post-event darkness | **post VV < −15 dB** | The pixel must look like open water on 5 May |
+| Change in VH (post − pre) | **< −1 dB** | Both polarisations darken over real open water. Guards against wet irrigated soil. |
+| Permanent water | `03_water/permanent_water_mask.tif == 1` excluded (JRC occurrence ≥ 80 % or WorldCover 2020 == 80) | The brief's default rule. With the decrease-only rule, reservoir drawdown cannot count. |
+| Minimum flood patch | **20 pixels = 0.2 ha**, 8-connectivity | See below |
+| Terrain filter | None. Copernicus DEM GLO-30 check is report-only. | A filter would remove only about 1 % of the area and change no dev point |
+| CRS | All areas and lengths in EPSG:32642 (UTM 42N). EPSG:4326 only for exported lat/lon and web display. | Brief requirement |
+| Model | Transparent threshold rule, no trained model | 10 dev points are too few to train on |
+
+### Parameter choices (README summary)
+
+Only the **10 development points** (`05_validation/dev_examples.gpkg`, column `label`: 5 flooded, 4 non-flooded,
+1 uncertain) and **unlabelled** image histograms were used. The 36 validation points were not opened during tuning, and
+nothing was changed after looking at them. Each value comes from radar physics and the image histograms; the dev points
+check that the choice behaves sensibly.
+
+- **Lee 5 × 5.** Without a filter the rule gives 25,597 patches, mostly single-pixel speckle, and misses DEV-01 (raw
+  change −2.3 dB, −3.3 dB after filtering). With the filter the area barely changes (10,619 vs 10,572 ha). Lee 7 × 7
+  blurs field edges over 70 m. A 5 × 5 median filter adds about 320 ha by spreading dark pixels into field borders.
+- **Post VV < −15 dB.** Permanent water in the AOI has a median post VV of −17.4 dB, and 88.5 % of it is below −15 dB.
+  Kittler–Illingworth gives −14.55 dB and the Gaussian-mixture crossing −14.38 dB. Otsu (−12.0 dB) is biased when water
+  is only about 15 % of the pixels. −15 dB is slightly stricter, to keep false alarms down.
+- **ΔVV < −3 dB.** Kittler–Illingworth on the ΔVV histogram gives −3.13 dB. Over land, backscatter mostly rose (median
+  +1.48 dB, crop growth), so only decreases count. On the dev points −2 to −3 dB give identical results; at −3.5 dB
+  DEV-01 is lost.
+- **ΔVH < −1 dB.** The data pack README asks teams to check both polarisations because May irrigation darkens
+  unflooded fields. The condition removes 291 ha (2.8 %), 183 ha of it cropland, and changes no dev point. Stricter
+  values remove real flood quickly (−2 dB: −5.4 %, −3 dB: −18 %).
+- **Minimum patch 20 px (0.2 ha).** Patch count falls steeply up to about 20 px (3,016 → 956) and slowly after. 0.2 ha
+  is two filter windows across and well below a typical irrigated field (1–5 ha).
+
+Dev outcome: 4 of 5 flooded dev points mapped and 4 of 4 non-flooded correct. DEV-02 (flooded) shows no radar change
+(ΔVV +0.7 dB) and is missed.
+
+| Change | Area (ha) | vs. final | Dev outcome |
+|---|---:|---:|---|
+| **Final** | **10,230** | – | 4/5 flooded, 4/4 non-flooded |
+| ΔVV −2 dB | 10,569 | +3.3 % | same |
+| ΔVV −4 dB | 9,413 | −8.0 % | DEV-01 lost |
+| post VV −14 dB | 10,985 | +7.4 % | same |
+| post VV −16 dB | 9,000 | −12.0 % | same |
+| ΔVH 0 dB | 10,438 | +2.0 % | same |
+| ΔVH −2 dB | 9,680 | −5.4 % | same |
+| min patch 10 px | 10,276 | +0.4 % | same |
+| min patch 50 px | 10,127 | −1.0 % | same |
+
+The water threshold matters most, about ±10 % of the area per dB, because many flooded pixels are shallow or vegetated
+water at −14 to −16 dB.
+
+### Results in detail
+
+One connected body of **7,445 ha (73 %)** covers the outflow plain in the north-east of the pilot area. The rest is
+about 900 smaller patches, mostly single fields, towards the south-west.
+
+**Exposed roads by OSM class (indicative)**, from `outputs/exposed_roads_by_class.csv`, length clipped to the flood:
+
+| `highway` | Drivable | Exposed km |
+|---|---|---:|
+| unclassified | yes | 24.192 |
+| residential | yes | 4.809 |
+| trunk | yes | 1.873 |
+| secondary | yes | 1.139 |
+| living_street | yes | 0.180 |
+| tertiary | yes | 0.134 |
+| trunk_link | yes | 0.010 |
+| primary | yes | 0.007 |
+| primary_link, secondary_link | yes | 0.000 |
+| **Drivable total** | | **32.34** |
+| track | no | 39.012 |
+| service | no | 4.058 |
+| path | no | 0.359 |
+| footway | no | 0.002 |
+| construction | no | 0.000 |
+| **All classes total** | | **75.77** |
+
+Major roads under water: trunk **A373a** (Tashkent–Jizzakh road, about 1.9 km including both carriageways), secondary
+**D045** (about 1.0 km), secondary KZ13-02 (0.1 km) and primary D034b (< 0.01 km). Most of the rest is unclassified farm
+roads and tracks. Clipping matters: counting every segment that only touches the flood would give 202 km instead of
+75.77 km.
+
+**Flooded area by land cover** (`outputs/flooded_by_landcover.csv`, ESA WorldCover 2020):
+
+| Class | Flooded ha | Share of the class in the AOI |
+|---|---:|---:|
+| Cropland (40) | 5,306.99 | 8.3 % |
+| Bare / sparse vegetation (60) | 3,500.72 | 22.3 % |
+| Grassland (30) | 1,362.26 | 46.2 % |
+| Built-up (50) | 41.93 | 1.8 % |
+| Herbaceous wetland (90) | 16.34 | 55.8 % |
+| Tree cover (10) | 2.06 | 1.2 % |
+| Permanent water (80) | 0.00 | 0 % |
+
+**Confidence range** (`outputs/flood_confidence.tif`, `outputs/flood_area_range.csv`; report-only, computed after the
+thresholds were frozen). High confidence: in the final mask and also ΔVV < −5 dB, post VV < −17 dB, ΔVH < −3 dB.
+Likely: the rest of the final mask. Possible: outside the final mask but passing a rule loosened by one step
+(ΔVV < −2, post VV < −14, ΔVH < 0 dB).
+
+| Estimate | Flooded (ha) | Cropland (ha) |
+|---|---:|---:|
+| Conservative (high only) | 5,085.2 | 2,718.2 |
+| **Headline (final mask)** | **10,230.3** | **5,307.0** |
+| Liberal (+ possible) | 11,827.0 | 6,229.4 |
+
+Of the 10 correctly detected validation floods, 4 are "high" and 6 are "likely". None of the 14 non-flooded points
+reaches even "possible". The 4 missed floods also fail the loosened rule (`outputs/validation_by_confidence.csv`).
+
+**People and buildings (indicative lower bound, bonus)** (`outputs/people_buildings_exposure.csv`,
+`outputs/exposed_settlements.csv`, `outputs/exposed_buildings.gpkg`):
+
+| Extent | Population, JRC GHSL 2020 | Population, WorldPop 2020 | OSM buildings touching the flood |
+|---|---:|---:|---:|
+| Conservative | 184 | 608 | 14 |
+| **Headline** | **512** | **1,715** | **32** |
+| Liberal | 718 | 2,266 | 54 |
+
+Within 100 m of the headline flood edge there are 2,942 (GHSL) to 4,997 (WorldPop) people and 314 OSM buildings. These
+are lower bounds and mean "potentially exposed": radar under-detects water among buildings (double bounce); OSM building
+mapping is incomplete (157 ha of OSM footprints against 846 ha of GHSL built-up surface); and the 3× gap between the two
+population models shows how rough small-area modelled population is.
+
+### Priority locations (top 5)
+
+All 15 are in `outputs/priority_locations.csv` (also GeoJSON), EPSG:4326. Score = asset weight × √(value / largest
+value of that type), with sites at least 500 m apart and a cap per asset type (`src/flood/priority.py`). "High"
+confidence means the nearby flood pixels average below −18 dB after the event and fell by more than 5 dB.
+
+| Rank | ID | Lat, lon | Type | Reason (from the CSV) | Confidence |
+|---:|---|---|---|---|---|
+| 1 | FL-001 | 40.50833, 68.55378 | mixed | Flooded 1.88 km of trunk road A373a (Toshkent–Jizzax road), drivable. Longest continuous flooded stretch 0.39 km, centred here. | medium |
+| 2 | FL-002 | 40.50647, 68.51709 | settlement_edge | Settlement at the flood margin: 86.1 ha of built-up area within 100 m of mapped flooding, 10.2 ha of it inside the flood | medium |
+| 3 | FL-003 | 40.50907, 68.53442 | road | Flooded 5.62 km of an unclassified road (OSM way 201668279), drivable. Longest continuous flooded stretch 1.48 km. | medium |
+| 4 | FL-004 | 40.61368, 68.51774 | cropland | Contiguous flooded cropland block of 328.3 ha. Nearest drivable road is 817 m away. | high |
+| 5 | FL-005 | 40.61361, 68.48015 | cropland | Contiguous flooded cropland block of 315.1 ha. Nearest drivable road is 364 m away. | high |
+
+Each row's `notes` gives the radar evidence. For FL-001: "Lee 5x5 filtered mean dVV −6.1 dB, post VV −16.9 dB (6.1 ha
+flooded within 150 m); within 300 m: 0.71 km flooded drivable road, 10.2 ha flooded cropland". Rank 15 (FL-015) is a
+deliberately included **uncertain** zone: a marginal −2 to −3 dB drop beside secondary road D045, where a field check
+should tell wet road from flood.
+
+### Validation examples by category
+
+The map was sampled at each point by `src/flood/validate.py`. Per-point radar and MNDWI values are in
+`outputs/validation_details.csv`.
+
+| Category | Reference | Map | Count | Example location and notes |
+|---|---|---|---:|---|
+| Correctly detected flooding | flooded | flooded | 10 | **VAL-12** (bare/sparse land): VV fell 11.2 dB to −19.8 dB. S2 MNDWI −0.24 → +0.69. **VAL-01** (cropland): VV −9.9 dB and VH −6.0 dB, both polarisations agree. |
+| False positives | non_flooded | flooded | 0 | None. Near miss **VAL-20** (cropland): VV dropped 5.1 dB but stayed at −12.7 dB. The wet-irrigated-soil case, rejected by the −15 dB threshold. |
+| Missed flooding | flooded | non_flooded | 4 | **VAL-04** (cropland, post MNDWI only 0.27): VV *rose* 5.0 dB (double bounce among crops). **VAL-06**, **VAL-07** (MNDWI 0.36, 0.19; ΔVV +1.1, +0.1 dB). **VAL-13**: ΔVV −1.5 dB, post −12.7 dB. |
+| Correctly non-flooded | non_flooded | non_flooded | 14 | **VAL-17**, **VAL-22**: backscatter rose +4.4 and +5.1 dB in both polarisations (crop growth). |
+| Uncertain cases | uncertain | any (all 8 mapped non_flooded) | 8 | **VAL-31** (cropland): VV −3.5 dB to −13.1 dB, MNDWI −0.29. Wet or ponded soil just short of open-water darkness. |
+| **Total** | | | **36** | |
+
+On the 28 labelled points: precision 1.00, recall 0.71, F1 0.83. Diagnostic only: 36 stratified points cannot estimate
+area-wide accuracy, and the reference is optical and one day earlier.
+
+### Area-wide cross-checks (README summary)
+
+**Sentinel-2 new water** (`outputs/s2_crosscheck.csv`, §5b): MNDWI > 0 on 4 May and ≤ 0 on 19 April, on pixels clear on
+both dates (75,338 ha, 86 % of the AOI). 94 % of the SAR flood is also new water in Sentinel-2; 67 % of the Sentinel-2
+new water is mapped by SAR. IoU 0.64 and F1 0.78, and IoU 0.85 in the main flood body. Including the "possible" band
+(11,827 ha) gives F1 0.81 (precision 0.91, recall 0.73); high confidence only gives 0.52. 18 % of the SAR flood (1,844 ha) was under cloud
+or shadow on 4 May. This uses the same optical scenes that labelled the validation points, so it is a consistency
+check, not ground truth.
+
+**Copernicus EMS GFM v3.1** (`outputs/benchmark_comparison.csv`, §5c): ensemble flood extent from the **same**
+Sentinel-1A pass of 5 May, 20 m, permanent water removed. No official vector flood map exists for this event. GFM maps
+7,611 ha. We map 94 % of the GFM flood, and 70 % of our flood lies inside GFM. IoU 0.67 and F1 0.80, and IoU 0.81 in
+the main north-east body. F1 is 0.66 for high confidence only and 0.77 including "possible". Our extra ~3,070 ha are mostly scattered field-scale patches, which fits our "likely" class and the
+wet-soil caveat.
+
+**Terrain plausibility, Copernicus DEM GLO-30** (`outputs/terrain_check.csv`, §7; not a filter). Median elevation of
+flooded land 264.6 m against 272.9 m for other land. 95 % of flooded pixels are on slopes ≤ 1.65°, only 0.87 % on
+slopes > 5°. 0 ha of the flood is more than 10 m above the local flood water level.
+
+**Flood recession** (`outputs/flood_recession.csv`, `outputs/flood_duration.tif`, §5e). The same frozen rule on later
+Sentinel-1A passes of the same orbit (12-day repeat), always against the 23 April baseline:
+
+| Pass | Days after breach | Flagged (ha) | Cropland (ha) | Share of the 5 May flood still flagged |
+|---|---:|---:|---:|---:|
+| Control: 11 → 23 Apr, both before the breach | – | 105 | 49 | – |
+| 5 May | 4 | 10,230 | 5,307 | 100 % |
+| 17 May | 16 | 2,543 | 1,279 | 22.1 % |
+| 29 May | 28 | 1,128 | 636 | 7.4 % |
+
+The control pair flags 105 ha (about 1 % of the 5 May area), the false-alarm floor from irrigation and wet soil.
+1,103 ha of cropland stayed flagged on every pass up to 17 May, and 264 ha up to 29 May. Later dates share the 23 April
+baseline, so crop growth and irrigation affect them more; on 29 May, 368 ha are flagged outside the 5 May footprint,
+more likely irrigation than flood water. The downloaded 23 April and 5 May images match the pack exactly, and the rule
+reproduces `outputs/flood_mask.tif` with 0 pixels different.
+
+![Flood recession](../notebooks/figures/07_recession.png)
+
+### Data, dates and coverage (full table)
+
+| Data | Date | Coverage and condition at the event date |
+|---|---|---|
+| Sentinel-1A VV/VH, gamma0 RTC dB | 2020-04-23 01:30 UTC (pre), 2020-05-05 01:30 UTC (post) | Whole pilot boundary (87,612.54 ha valid) |
+| Permanent-water mask (JRC GSW occurrence ≥ 80 % or WorldCover 2020 water) | 1984–2020 / 2020 | JRC occurrence alone misses most of the recently filled Sardoba reservoir. The WorldCover part covers it. |
+| WorldCover 2020 cropland (class 40) | 2020 | Matches the event year, so cropland is not labelled indicative |
+| OpenStreetMap roads (from the pack) | current extract | Postdates May 2020, so road totals are indicative |
+| Sentinel-2 L2A (validation reference, report-only cross-check) | 2020-04-19, 2020-05-04 | 4 May cloudy over part of the AOI; 18 % of the SAR flood could not be compared |
+| Copernicus EMS GFM (benchmark) | 2020-05-05, same S1 pass | 100 % of the AOI. GFM does not map floods over 2,019 ha (urban, dense vegetation, shadow). |
+| JRC GHSL / WorldPop 2020, OSM buildings (bonus) | 2020 / current | WorldPop covers only the Uzbek part of the AOI (part lies in Kazakhstan). OSM buildings are current and incomplete. |
+| Copernicus DEM GLO-30 (bonus) | static, pre-event | Terrain context only |
+
+**Sentinel-2 independence.** Flood detection uses only Sentinel-1. The Sentinel-2 scenes are never an input to the mask;
+they are used only in the report-only cross-check, computed after the thresholds were frozen.
+
+### Limitations of the web map and bot
+
+- Safe places come from current OSM points of interest and may be incomplete or out of date. A place counts as safe
+  when it is outside the mapped flood and at least 500 m from flood patches of 1 ha or more. Smaller patches are
+  ignored for safety and routing only, so single noisy pixels do not block roads.
+- Routes use the OSM road graph clipped to the pilot boundary. A road piece is removed when more than 20 % of it lies in
+  mapped flood. Routes are indicative, need confirming on the ground, and cannot leave the pilot area.
+- The basemaps (Esri imagery, OSM) are present-day, not May 2020, and for display only.
+
+Other limitations from the old README:
+
+- Settlements: only 1.8 % of built-up land is mapped as flooded, probably an underestimate.
+- Radar shadow and layover are negligible on this flat plain (the flooded land spans about 14 m of elevation), but not
+  zero along canal banks.
+- The permanent-water mask is conservative: 279 ha inside `permanent_water_mask == 1`, mostly small water bodies in the
+  north-east plain, would pass the flood rule but is excluded by the brief's rule.
+- Smooth surfaces (asphalt, runways, calm bare soil): the risk remains where a surface became smoother between the two
+  dates, for example a freshly levelled field.
+- Sample counts are not accuracy. No parameter was tuned on the 36 points.
+
+### How to run: details
+
+- Developed on Python 3.13; CI runs 3.11. If PostgreSQL/PostGIS is installed, it may set `PROJ_LIB`/`GDAL_DATA` to an
+  old PROJ database. Every script imports `geo_env.py` first to fix this.
+- Data pack: download from the Challenge 1 Local Data Pack folder on Google Drive (link in the brief) or from
+  hackathon.uzspace.uz. Layout: `data/uzspace_ch1_sardoba_flood_pack/` with `01_aoi/ 02_sar/ 03_water/ 04_exposure/
+  05_validation/ 06_templates/ README.md`. To keep it elsewhere, set `FLOOD_DATA_DIR` (PowerShell:
+  `$env:FLOOD_DATA_DIR="D:\packs\sardoba"`; Linux/macOS: `export FLOOD_DATA_DIR=...`). `python -m src.common.paths`
+  should print `All 13 input files found in <path>`.
+- `python -m src.flood.run_pipeline` prints one line per step (`[speckle]`, `[detect]`, `[exposure]`, `[validate]`,
+  `[priority]`, `[confidence]`, `[landcover]`, …), then 23 `[PASS]` lines and `[check] 23 checks passed, 0 failed`.
+- Optional report-only steps download public data once into `data/extra/` (git-ignored): `terrain` (Copernicus DEM
+  GLO-30), `s2_crosscheck` (Sentinel-2 from Microsoft Planetary Computer), `benchmark` (CEMS GFM from the EODC STAC)
+  and `people` (GHSL, WorldPop, OSM buildings). Offline they print `skipped` and the committed CSVs stay unchanged.
+  The required outputs need only the data pack.
+- Output checks only: `python -m src.flood.check_outputs` (exits 1 on any failure).
+- `python notebooks/tuning_study.py` reproduces the parameter study; `notebooks/02_flood_pipeline_walkthrough.ipynb`
+  walks through the pipeline with maps.
+- Tests marked `data` are skipped without the pack. GitHub Actions runs the rest on every push
+  (`.github/workflows/ci.yml`).
+- Web demo: the app only reads files (SAR evidence from the pack, numbers and layers from `outputs/`). On first start
+  it renders previews into `app/cache/` (git-ignored).
+- Bot: `.env` in the repository root (git-ignored) with `TELEGRAM_BOT_TOKEN=<token from @BotFather>`. Long polling, so
+  no public URL is needed. `python bot/test_offline.py` exercises every button without contacting Telegram.
+- Deployment: https://uzspace.raxel.uz and @uzsp_h_bot run the same app and bot on a small Ubuntu server behind nginx
+  with HTTPS (certbot). `deploy/setup_server.sh <branch> <domain>` does the one-time setup (venv, systemd services,
+  nginx reverse proxy with websockets, certificate); the data pack is copied separately.
+  `deploy/uzspace-update.timer` runs `deploy/update.sh` every 2 minutes: it pulls `main` and restarts the app and bot
+  only when there are new commits.
+
+### Repository layout
+
+```
+src/common/paths.py    all input/output paths and event dates (single source of truth)
+src/flood/             analysis core: detect, exposure, validate, priority, confidence, landcover,
+                       terrain, s2_crosscheck, benchmark, people, report, check_outputs;
+                       entry point run_pipeline.py
+src/safety/            OSM POI fetch, safe places, flood-aware routing, per-point evidence
+app/                   Streamlit web demo (streamlit_app.py, swipe compare, point report)
+bot/                   Telegram bot (bot.py, offline test)
+config/params.yaml     detection parameters (tuned on the 10 dev points only)
+tests/                 pytest suite (unit tests + checks on committed outputs)
+notebooks/             exploration, pipeline walkthrough, tuning study, figures
+deploy/                server setup, nginx, systemd units, auto-update timer
+docs/                  METHODS (en/ru/uz), CONTRACT, DEMO_SCRIPT, PITCH, BRIEF_COMPLIANCE
+outputs/               deliverables (committed)
+geo_env.py             PROJ/GDAL environment fix, imported before rasterio/geopandas
+```
+
+### Files in outputs
+
+| File | Content | CRS |
+|---|---|---|
+| `summary_metrics.csv` | 4 required numbers + 5 sample-check counts, template format | – |
+| `exposed_roads_by_class.csv` | `highway,is_drivable,exposed_km`, 15 rows | – |
+| `validation_results.csv` | `point_id,suggested_label,model_output,category`, 36 rows | – |
+| `priority_locations.csv`, `.geojson` | 15 ranked locations, template columns | EPSG:4326 |
+| `new_flood_extent.gpkg` | 921 likely new flood polygons, `patch_id`, `area_ha` | EPSG:32642 |
+| `exposed_roads.gpkg` | 734 road pieces clipped to the flood | EPSG:32642 |
+| `exposed_cropland.tif` | 1 = cropland inside the flood, 0 = other, 255 = NoData | EPSG:32642 |
+| `flood_mask.tif` | hand-off raster for the app and bot: 1 flood, 0 dry, 255 NoData | EPSG:32642 |
+| `validation_details.csv` | per-point radar, MNDWI, land cover and a note | – |
+| `validation_by_confidence.csv` | confidence class at each validation point | – |
+| `validation_wilson.csv` | Wilson confidence intervals for the validation counts | – |
+| `s2_misses.csv` | Sentinel-2 new water not in `flood_mask.tif`: land cover, radar values, distance to our edge | – |
+| `flood_confidence.tif`, `flood_area_range.csv` | high / likely / possible classes and the area range | EPSG:32642 |
+| `flooded_by_landcover.csv` | flooded ha per WorldCover class | – |
+| `terrain_check.csv` | GLO-30 elevation and slope statistics of the flood | – |
+| `s2_crosscheck.csv` | area-wide comparison with Sentinel-2 new water | – |
+| `benchmark_comparison.csv` | comparison with Copernicus EMS GFM | – |
+| `flood_recession.csv`, `flood_duration.tif` | later passes (17 and 29 May) with the frozen rule | EPSG:32642 |
+| `people_buildings_exposure.csv`, `exposed_settlements.csv`, `exposed_buildings.gpkg` | population and building exposure (indicative) | EPSG:32642 |
+
+### Data sources: full table
+
+| Data | Use | Licence / attribution |
+|---|---|---|
+| Copernicus Sentinel-1A IW GRD, gamma0 RTC. Pre `S1A_IW_GRDH_1SDV_20200423T012955_20200423T013020_032248_03BAF3_rtc`, post `S1A_IW_GRDH_1SDV_20200505T012956_20200505T013021_032423_03C11E_rtc` | Flood detection | Contains modified Copernicus Sentinel data [2020], processed via Microsoft Planetary Computer. Copernicus data policy. |
+| Copernicus Sentinel-2 L2A, tile 42TVK (`S2A_MSIL2A_20200419T061631_R034_T42TVK_20200924T031600`, `S2B_MSIL2A_20200504T061629_R034_T42TVK_20200920T121328`) | Organisers' validation labels; our report-only cross-check. Not used in detection. | Contains modified Copernicus Sentinel data [2020]. |
+| ESA WorldCover 2020 v100 (`ESA_WorldCover_10m_2020_v100_N39E066`) and the derived cropland mask | Cropland exposure, land-cover breakdown, settlement edges | © ESA WorldCover project 2020 / Contains modified Copernicus Sentinel data (2020) processed by ESA WorldCover consortium. CC BY 4.0. |
+| EC JRC Global Surface Water occurrence (`60E_50Nv1_3_2020`) | Permanent-water mask | EC JRC / Google, Pekel et al. (2016), *Nature* 540, 418–422. |
+| OpenStreetMap roads (data pack), buildings and points of interest (Overpass API; `app/assets/osm_pois.geojson`, 110 places, via `python -m src.safety.fetch_pois`) | Road exposure, routing, building counts, safe places | © OpenStreetMap contributors, ODbL 1.0. Redistribution of `app/assets/osm_pois.geojson` is subject to ODbL. |
+| Copernicus EMS Global Flood Monitoring, ensemble flood extent (`ENSEMBLE_FLOOD_20200505T012956_VV_AS020M_E021N042T3`) | Report-only benchmark | Generated using Copernicus Emergency Management Service information 2020 (GFM); contains modified Copernicus Sentinel data 2020. |
+| JRC GHSL GHS-POP and GHS-BUILT-S R2023A, epoch 2020 | Population and built-up exposure (indicative) | © European Union, CC BY 4.0. |
+| WorldPop 2020 constrained, Uzbekistan 100 m | Population cross-check | CC BY 4.0. |
+| Copernicus DEM GLO-30 (`Copernicus_DSM_COG_10_N40_00_E068_00_DEM`) | Terrain plausibility check, report only | © DLR e.V. 2010–2014 and © Airbus Defence and Space GmbH 2014–2018, provided under COPERNICUS by the European Union and ESA. |
+| Esri World Imagery | Web basemap only, present-day | © Esri and its data providers. Display only. |
