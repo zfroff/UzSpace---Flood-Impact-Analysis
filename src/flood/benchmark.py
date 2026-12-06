@@ -39,7 +39,14 @@ Steps:
      outputs/flood_confidence.tif. A 20 m (one GFM cell) tolerance version is also given.
   5. Context: GFM flood on the pre-event pass 2020-04-23T01:29:55Z (same orbit/frame as our
      pre image) shows its background false-alarm / irrigation level before the breach.
-  6. outputs/benchmark_comparison.csv and notebooks/figures/09_benchmark.png.
+  6. Extent scores: IoU, precision, recall and F1 against GFM for our three extents from
+     outputs/flood_confidence.tif (conservative = class 3, headline = flood_mask == 1,
+     liberal = classes 1-3). One row per extent (metric extent_vs_gfm, column extent).
+  7. outputs/benchmark_comparison.csv and notebooks/figures/09_benchmark.png.
+
+CSV layout: long format metric,extent,value,unit,notes,iou,precision,recall,f1. The extent
+column and the four score columns are filled only on the extent_vs_gfm rows; every other
+row is one metric as before.
 
 Licence / attribution: GFM data are free and open (CEMS terms of service,
 https://global-flood.emergency.copernicus.eu/terms-of-service/); the source must be acknowledged,
@@ -250,6 +257,46 @@ def _agreement(ext: np.ndarray, ours: np.ndarray, region: np.ndarray) -> dict:
     }
 
 
+EXTENT_COLS = ["metric", "extent", "value", "unit", "notes", "iou", "precision", "recall", "f1"]
+EXTENT_NOTES = {
+    "conservative": "flood_confidence.tif == 3 (high confidence only)",
+    "headline": "flood_mask.tif == 1 (= flood_confidence.tif in 2, 3); the reported map",
+    "liberal": "flood_confidence.tif in 1, 2, 3 (headline + possible)",
+}
+
+
+def extent_masks(conf: np.ndarray, flood: np.ndarray) -> dict:
+    """Our three extents as boolean masks. Class coding from src/flood/confidence.py:
+    0 not flooded, 1 possible, 2 likely, 3 high confidence, 255 outside AOI."""
+    return {
+        "conservative": conf == 3,
+        "headline": flood.astype(bool),
+        "liberal": np.isin(conf, (1, 2, 3)),
+    }
+
+
+def compare_extents(ext: np.ndarray, extents: dict, region: np.ndarray) -> list[dict]:
+    """IoU, precision, recall, F1 of each of our extents against a reference flood mask `ext`
+    (here GFM, permanent water removed), inside `region`. Precision = share of ours that the
+    reference also maps; recall = share of the reference that we map. Report only."""
+    ha = io.PIXEL_AREA_HA
+    e = ext & region
+    ne = int(e.sum())
+    out = []
+    for name, m in extents.items():
+        o = m & region
+        no, tp = int(o.sum()), int((o & e).sum())
+        union = ne + no - tp
+        prec = tp / no if no else np.nan
+        rec = tp / ne if ne else np.nan
+        out.append({
+            "extent": name, "ours_ha": no * ha, "ext_ha": ne * ha, "both_ha": tp * ha,
+            "iou": tp / union if union else np.nan, "precision": prec, "recall": rec,
+            "f1": 2 * tp / (no + ne) if (no + ne) else np.nan,
+        })
+    return out
+
+
 def _plot(agree: np.ndarray, bars: pd.DataFrame, path: Path) -> None:
     import matplotlib
     matplotlib.use("Agg")
@@ -346,10 +393,12 @@ def run(params: dict | None = None, make_figure: bool = True) -> dict:
 
     rows: list[dict] = []
 
-    def add(metric, value, unit, note=""):
+    def add(metric, value, unit, note="", extent="", **scores):
         if isinstance(value, (float, np.floating)):
             value = round(float(value), 4 if unit in ("ratio",) else 2)
-        rows.append({"metric": metric, "value": value, "unit": unit, "notes": note})
+        row = {"metric": metric, "extent": extent, "value": value, "unit": unit, "notes": note}
+        row.update({k: round(float(v), 4) for k, v in scores.items()})
+        rows.append(row)
 
     # --- source description
     add("external_source", SOURCE, "text", "https://global-flood.emergency.copernicus.eu/ ; "
@@ -390,6 +439,20 @@ def run(params: dict | None = None, make_figure: bool = True) -> dict:
         "our flood where GFM cannot map floods")
     add("ours_on_external_reference_water_ha", (ours & refw).sum() * ha, "ha",
         "our flood on GFM permanent/seasonal water (not on our permanent_water_mask)")
+
+    # --- our three extents vs GFM (whole AOI, valid in both maps)
+    extent_res = []
+    if CONF_TIF.exists():
+        conf_e, _ = io.read_uint8(CONF_TIF)
+        extent_res = compare_extents(gfm, extent_masks(conf_e, flood), region)
+        for r in extent_res:
+            add("extent_vs_gfm", r["ours_ha"], "ha",
+                f"{EXTENT_NOTES[r['extent']]}; value = our extent area; scores vs GFM "
+                f"({r['ext_ha']:.2f} ha), precision = share of ours in GFM, recall = share of GFM in ours",
+                extent=r["extent"], iou=r["iou"], precision=r["precision"], recall=r["recall"], f1=r["f1"])
+        del conf_e
+    else:
+        _log("outputs/flood_confidence.tif missing: extent scores skipped")
 
     # --- agreement
     regions = {
@@ -483,7 +546,7 @@ def run(params: dict | None = None, make_figure: bool = True) -> dict:
         add(f"caveat_{i}", "", "text", c)
 
     OUT_CSV.parent.mkdir(parents=True, exist_ok=True)
-    df = pd.DataFrame(rows, columns=["metric", "value", "unit", "notes"])
+    df = pd.DataFrame(rows, columns=EXTENT_COLS)
     df.to_csv(OUT_CSV, index=False)
 
     fig = None
@@ -507,7 +570,8 @@ def run(params: dict | None = None, make_figure: bool = True) -> dict:
         fig = FIG_PATH
 
     return {"csv": OUT_CSV, "figure": fig, "seconds": round(time.time() - t0, 1),
-            "items": data["items"], "agreement": res, "members": alg_res, "table": df}
+            "items": data["items"], "agreement": res, "members": alg_res, "extents": extent_res,
+            "table": df}
 
 
 if __name__ == "__main__":
@@ -515,5 +579,10 @@ if __name__ == "__main__":
     if out:
         tbl = out.pop("table")
         with pd.option_context("display.max_colwidth", 70, "display.width", 220):
-            print(tbl[tbl.unit != "text"].to_string(index=False))
+            print(tbl[tbl.unit != "text"].drop(columns=["iou", "precision", "recall", "f1"])
+                  .to_string(index=False))
+            ext = pd.DataFrame(out["extents"])
+            if not ext.empty:
+                print("\nExtents vs GFM:")
+                print(ext.round(4).to_string(index=False))
         print(f"\nCSV: {out['csv']}\nFigure: {out['figure']}\nRun time: {out['seconds']} s")

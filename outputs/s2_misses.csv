@@ -1,0 +1,34 @@
+metric,value,unit,notes
+s2_new_water_ha,11784.04,ha,"S2 new water (MNDWI t=0, cleaned) on pixels clear on both S2 dates"
+miss_ha,3917.4,ha,S2 new water NOT in flood_mask.tif == 1
+miss_pct_of_s2_new_water,33.24,%,= 1 - recall (headline)
+miss_on_cropland_pct,57.72,%,cropland_mask_2020 == 1
+miss_on_cropland_ha,2260.99,ha,
+miss_worldcover_grassland_pct,8.01,%,ESA WorldCover 2020 class 30
+miss_worldcover_cropland_pct,57.72,%,ESA WorldCover 2020 class 40
+miss_worldcover_built_up_pct,2.07,%,ESA WorldCover 2020 class 50
+miss_worldcover_bare_sparse_pct,32.2,%,ESA WorldCover 2020 class 60
+miss_bare_or_sparse_noncrop_pct,40.2,%,WorldCover grassland (30) or bare/sparse (60) and not cropland_mask
+miss_in_possible_band_pct,19.83,%,"flood_confidence.tif == 1 (meets relaxed rule dVV < -2, post VV < -14, dVH < 0 dB)"
+miss_in_possible_band_ha,776.72,ha,
+miss_dvv_db_median,-1.04,dB,post - pre VV; lee 5x5 filtered dB (as detect.py)
+miss_dvv_db_p25,-2.88,dB,
+miss_dvv_db_p75,1.68,dB,
+miss_post_vv_db_median,-11.42,dB,5 May VV; lee 5x5 filtered dB (as detect.py)
+miss_pre_vv_db_median,-10.64,dB,23 Apr VV
+miss_dvh_db_median,-0.59,dB,post - pre VH; lee 5x5 filtered dB (as detect.py)
+miss_fails_dvv_pct,77.25,%,dVV >= -3 dB (no clear VV drop)
+miss_fails_post_vv_pct,86.11,%,post VV >= -15 dB (not dark)
+miss_fails_dvh_pct,56.37,%,dVH >= -1 dB
+miss_passes_all_rules_pct,0.66,%,passes every pixel rule; dropped by the 20 px patch filter (S2 new water already excludes permanent water)
+miss_dvv_gt_m1_pct,49.58,%,almost no VV change (> -1 dB): radar saw no new open water on 5 May
+miss_dark_but_no_drop_pct,9.94,%,post VV < -15 dB but dVV >= -3 dB: already dark on 23 Apr (wet/smooth soil)
+miss_drop_but_not_dark_pct,18.8,%,"dVV < -3 dB but post VV >= -15 dB: darkened, not open water (shallow / under crop)"
+miss_post_mndwi_median,0.6226,MNDWI,S2 4 May
+miss_post_mndwi_lt_0.3_pct,21.26,%,"weak water signal: shallow water, wet soil or mixed water/vegetation"
+miss_within_50m_of_headline_pct,51.99,%,"edge pixels: S2 20 m SWIR, timing (19 h) and patch-edge effects"
+miss_beyond_500m_of_headline_pct,4.73,%,separate patches
+miss_patches_n,4755,count,8-connected
+miss_patch_median_ha,0.1,ha,
+miss_in_patches_ge_10ha_pct,49.64,%,
+note_report_only,,text,Report only. Nothing here was used to tune any threshold (dev points only).

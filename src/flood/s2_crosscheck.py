@@ -22,7 +22,13 @@ Steps:
      removed (8-connectivity) as in the SAR mask; raw and cleaned are both reported.
   6. Agreement statistics over common clear pixels, overall and split by cropland /
      non-cropland and by the main SAR flood body (largest connected patch) / the rest.
-  7. outputs/s2_crosscheck.csv and notebooks/figures/05_s2_crosscheck.png.
+  7. IoU, precision (share of our map that is S2 new water), recall (share of S2 new water
+     we map) and F1 for three SAR extents from outputs/flood_confidence.tif: conservative
+     (high only), headline (= flood_mask.tif == 1) and liberal (headline + possible).
+     Reference = S2 new water at t = 0.0, cleaned, over pixels clear on both dates.
+  8. Misses (S2 new water not in the headline mask): area, land cover, filtered SAR values
+     (same Lee-filtered dB rasters as detect.py) and overlap with the "possible" band.
+  9. outputs/s2_crosscheck.csv, outputs/s2_misses.csv, notebooks/figures/05_s2_crosscheck.png.
 
 Run:  python -m src.flood.s2_crosscheck
 """
@@ -59,6 +65,17 @@ MAIN_ZONE_BUFFER_M = 500.0  # main-body zone = within this distance of the large
 
 S2_DIR = P.ROOT / "data" / "extra" / "s2"
 OUT_CSV = P.OUTPUT_DIR / "s2_crosscheck.csv"
+OUT_MISSES = P.OUTPUT_DIR / "s2_misses.csv"
+CONFIDENCE_TIF = P.OUTPUT_DIR / "flood_confidence.tif"
+# outputs/flood_confidence.tif classes (src/flood/confidence.py): 0 not flooded, 1 possible,
+# 2 likely, 3 high confidence, 255 outside AOI. Headline = classes 2+3 = flood_mask.tif == 1.
+EXTENTS = {
+    "conservative": ((3,), "high confidence only (class 3)"),
+    "headline": ((2, 3), "classes 2+3 = flood_mask.tif == 1"),
+    "liberal": ((1, 2, 3), "headline + possible band (classes 1+2+3)"),
+}
+WC_NAMES = {10: "tree", 20: "shrub", 30: "grassland", 40: "cropland", 50: "built_up",
+            60: "bare_sparse", 80: "water", 90: "herbaceous_wetland"}
 FIG_DIR = P.ROOT / "notebooks" / "figures"
 FIG_PATH = FIG_DIR / "05_s2_crosscheck.png"
 EIGHT = np.ones((3, 3), dtype=bool)
@@ -254,6 +271,119 @@ def _agreement(s2: np.ndarray, sar: np.ndarray, region: np.ndarray) -> dict:
         "s2_detected_by_sar": inter / ns if ns else np.nan,     # producer's-like
         "sar_confirmed_by_s2": inter / na if na else np.nan,    # user's-like
     }
+
+
+def _prf(s2: np.ndarray, sar: np.ndarray, region: np.ndarray) -> dict:
+    """IoU, precision, recall, F1 of a SAR extent against S2 new water inside `region`."""
+    r = _agreement(s2, sar, region)
+    p, rc = r["sar_confirmed_by_s2"], r["s2_detected_by_sar"]
+    f1 = 2 * p * rc / (p + rc) if (p + rc) else np.nan
+    return {"sar_ha": r["sar_ha"], "s2_ha": r["s2_ha"], "both_ha": r["both_ha"],
+            "iou": r["iou"], "precision": p, "recall": rc, "f1": f1}
+
+
+def read_confidence() -> np.ndarray:
+    return io.read_uint8(CONFIDENCE_TIF)[0]
+
+
+def compare_extents(s2_new: np.ndarray, common: np.ndarray, conf: np.ndarray | None = None
+                    ) -> dict[str, dict]:
+    """Agreement of the conservative / headline / liberal extents with S2 new water."""
+    conf = read_confidence() if conf is None else conf
+    return {name: _prf(s2_new, np.isin(conf, cls), common) for name, (cls, _) in EXTENTS.items()}
+
+
+def characterise_misses(s2_new: np.ndarray, common: np.ndarray, sar_head: np.ndarray,
+                        conf: np.ndarray, crop: np.ndarray, m_post: np.ndarray,
+                        params: dict | None = None,
+                        sar_db: dict[str, np.ndarray] | None = None) -> pd.DataFrame:
+    """Where S2 sees new water but the headline SAR mask does not. Returns metric,value,unit,notes."""
+    from src.flood import detect  # local import: detect pulls in the SAR stack only when needed
+
+    params = params or io.load_params()
+    sar_db = sar_db if sar_db is not None else detect.load_sar(params)
+    cd = params["change_detection"]
+    t_vv, t_post, t_vh = cd["vv_diff_max_db"], cd["post_vv_max_db"], cd["vh_diff_max_db"]
+    ha = io.PIXEL_AREA_HA
+    miss = s2_new & common & ~sar_head
+    n = int(miss.sum())
+    rows: list[dict] = []
+
+    def add(metric, value, unit, note=""):
+        if isinstance(value, (float, np.floating)):
+            value = round(float(value), 2 if unit in ("ha", "%", "dB") else 4)
+        rows.append({"metric": metric, "value": value, "unit": unit, "notes": note})
+
+    ref = f"S2 new water (MNDWI t={HEADLINE_T:g}, cleaned) on pixels clear on both S2 dates"
+    add("s2_new_water_ha", s2_new[common].sum() * ha, "ha", ref)
+    add("miss_ha", n * ha, "ha", "S2 new water NOT in flood_mask.tif == 1")
+    n_ref = int(s2_new[common].sum())
+    add("miss_pct_of_s2_new_water", 100 * n / n_ref if n_ref else 0.0, "%", "= 1 - recall (headline)")
+    if n == 0:
+        return pd.DataFrame(rows, columns=["metric", "value", "unit", "notes"])
+
+    # land cover
+    add("miss_on_cropland_pct", 100 * crop[miss].mean(), "%", "cropland_mask_2020 == 1")
+    add("miss_on_cropland_ha", (miss & crop).sum() * ha, "ha", "")
+    wc = io.read_uint8(P.WORLDCOVER)[0]
+    wc_m = wc[miss]
+    for code, name in WC_NAMES.items():
+        share = 100 * np.mean(wc_m == code)
+        if share >= 0.05:
+            add(f"miss_worldcover_{name}_pct", share, "%", f"ESA WorldCover 2020 class {code}")
+    add("miss_bare_or_sparse_noncrop_pct", 100 * np.mean(np.isin(wc_m, (30, 60)) & ~crop[miss]), "%",
+        "WorldCover grassland (30) or bare/sparse (60) and not cropland_mask")
+
+    # confidence bands
+    add("miss_in_possible_band_pct", 100 * np.mean(conf[miss] == 1), "%",
+        "flood_confidence.tif == 1 (meets relaxed rule dVV < -2, post VV < -14, dVH < 0 dB)")
+    add("miss_in_possible_band_ha", (miss & (conf == 1)).sum() * ha, "ha", "")
+
+    # filtered SAR (same Lee-filtered dB rasters as detect.py)
+    d_vv = sar_db["post_vv"] - sar_db["pre_vv"]
+    d_vh = sar_db["post_vh"] - sar_db["pre_vh"]
+    pv, dv, dh = sar_db["post_vv"][miss], d_vv[miss], d_vh[miss]
+    ok = np.isfinite(pv) & np.isfinite(dv) & np.isfinite(dh)
+    pv, dv, dh = pv[ok], dv[ok], dh[ok]
+    filt = params["speckle_filter"]
+    fnote = f"{filt.get('method')} {filt.get('window')}x{filt.get('window')} filtered dB (as detect.py)"
+    add("miss_dvv_db_median", np.median(dv), "dB", f"post - pre VV; {fnote}")
+    add("miss_dvv_db_p25", np.percentile(dv, 25), "dB", "")
+    add("miss_dvv_db_p75", np.percentile(dv, 75), "dB", "")
+    add("miss_post_vv_db_median", np.median(pv), "dB", f"5 May VV; {fnote}")
+    add("miss_pre_vv_db_median", np.median(sar_db["pre_vv"][miss][ok]), "dB", "23 Apr VV")
+    add("miss_dvh_db_median", np.median(dh), "dB", f"post - pre VH; {fnote}")
+    pass_vv, pass_post, pass_vh = dv < t_vv, pv < t_post, dh < t_vh
+    add("miss_fails_dvv_pct", 100 * np.mean(~pass_vv), "%", f"dVV >= {t_vv:g} dB (no clear VV drop)")
+    add("miss_fails_post_vv_pct", 100 * np.mean(~pass_post), "%", f"post VV >= {t_post:g} dB (not dark)")
+    add("miss_fails_dvh_pct", 100 * np.mean(~pass_vh), "%", f"dVH >= {t_vh:g} dB")
+    add("miss_passes_all_rules_pct", 100 * np.mean(pass_vv & pass_post & pass_vh), "%",
+        f"passes every pixel rule; dropped by the {params['cleanup']['min_patch_pixels']} px patch filter "
+        "(S2 new water already excludes permanent water)")
+    add("miss_dvv_gt_m1_pct", 100 * np.mean(dv > -1), "%",
+        "almost no VV change (> -1 dB): radar saw no new open water on 5 May")
+    add("miss_dark_but_no_drop_pct", 100 * np.mean(pass_post & ~pass_vv), "%",
+        f"post VV < {t_post:g} dB but dVV >= {t_vv:g} dB: already dark on 23 Apr (wet/smooth soil)")
+    add("miss_drop_but_not_dark_pct", 100 * np.mean(pass_vv & ~pass_post), "%",
+        f"dVV < {t_vv:g} dB but post VV >= {t_post:g} dB: darkened, not open water (shallow / under crop)")
+
+    # optical and geometry
+    add("miss_post_mndwi_median", np.nanmedian(m_post[miss]), "MNDWI", "S2 4 May")
+    add("miss_post_mndwi_lt_0.3_pct", 100 * np.mean(m_post[miss] < 0.3), "%",
+        "weak water signal: shallow water, wet soil or mixed water/vegetation")
+    dist = ndimage.distance_transform_edt(~sar_head) * abs(io.grid_profile()["transform"].a)
+    add("miss_within_50m_of_headline_pct", 100 * np.mean(dist[miss] <= 50), "%",
+        "edge pixels: S2 20 m SWIR, timing (19 h) and patch-edge effects")
+    add("miss_beyond_500m_of_headline_pct", 100 * np.mean(dist[miss] > 500), "%", "separate patches")
+    lab, nlab = ndimage.label(miss, structure=EIGHT)
+    if nlab:
+        sizes = np.bincount(lab.ravel())[1:]
+        add("miss_patches_n", int(nlab), "count", "8-connected")
+        add("miss_patch_median_ha", np.median(sizes) * ha, "ha", "")
+        add("miss_in_patches_ge_10ha_pct", 100 * sizes[sizes * ha >= 10].sum() / n, "%", "")
+    add("note_report_only", "", "text",
+        "Report only. Nothing here was used to tune any threshold (dev points only).")
+    return pd.DataFrame(rows, columns=["metric", "value", "unit", "notes"])
 
 
 def _plot(m_post, flood, agree, aoi, bars: pd.DataFrame, path: Path) -> None:
@@ -479,6 +609,25 @@ def run(params: dict | None = None, make_figure: bool = True) -> dict:
                 "S1 VV post - pre (unfiltered)")
             add(f"{name}_post_mndwi_median", np.nanmedian(m_post[m]), "MNDWI", "S2 4 May")
 
+    # three extents from flood_confidence.tif vs S2 new water (headline S2 definition)
+    extents, misses = {}, None
+    if CONFIDENCE_TIF.exists():
+        conf = read_confidence()
+        extents = compare_extents(s2_head, common, conf)
+        for name, r in extents.items():
+            note = f"{EXTENTS[name][1]}; vs S2 new water t={HEADLINE_T:g} cleaned, clear both dates"
+            for k in ("sar_ha", "both_ha", "iou", "precision", "recall", "f1"):
+                add(f"extent_{name}_{k}", r[k], "ha" if k.endswith("_ha") else "ratio",
+                    note if k == "sar_ha" else {
+                        "precision": "share of our extent that S2 sees as new water",
+                        "recall": "share of S2 new water inside our extent",
+                        "f1": "2PR/(P+R)"}.get(k, ""))
+        misses = characterise_misses(s2_head, common, sar, conf, crop, m_post, params)
+        misses.to_csv(OUT_MISSES, index=False)
+        _log(f"wrote {OUT_MISSES}")
+    else:
+        _log(f"{CONFIDENCE_TIF.name} missing: extent comparison and misses skipped")
+
     for i, c in enumerate(CAVEATS, 1):
         add(f"caveat_{i}", "", "text", c)
 
@@ -509,6 +658,7 @@ def run(params: dict | None = None, make_figure: bool = True) -> dict:
         "sensitivity": {f"{t:g}_{tag}": results[(t, tag)] for t in THRESHOLDS
                         for tag in ("raw", "clean")},
         "sar_flood_on_cloud_ha": sar_cloud * ha, "caveats": CAVEATS, "table": df,
+        "extents": extents, "misses": misses,
     }
     return out
 
@@ -519,4 +669,7 @@ if __name__ == "__main__":
         tbl = res.pop("table")
         with pd.option_context("display.max_colwidth", 70, "display.width", 200):
             print(tbl[tbl.unit != "text"].to_string(index=False))
+        if res.get("misses") is not None:
+            print("\nMisses (S2 new water not in headline):")
+            print(res["misses"][res["misses"].unit != "text"].to_string(index=False))
         print(f"\nCSV: {res['csv']}\nFigure: {res['figure']}\nRun time: {res['seconds']} s")
