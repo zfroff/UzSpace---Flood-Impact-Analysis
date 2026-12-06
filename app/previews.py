@@ -32,12 +32,13 @@ CACHE_DIR = paths.ROOT / "app" / "cache"
 STATIC_DIR = paths.ROOT / "app" / "static" / "layers"
 STATIC_URL = "/app/static/layers"
 PREVIEW_SCALE = 4  # 10 m pixels -> ~40 m preview pixels (~725 x 755 px)
-CACHE_VERSION = "p2"  # bump when the rendering changes, so stale previews are rebuilt
+CACHE_VERSION = "p3"  # bump when the rendering changes, so stale previews are rebuilt (p3: geo palette)
 
 # Display stretch for backscatter in dB. Open water is very dark (below about -18 dB in VV).
 SAR_RANGE_DB = (-25.0, 0.0)
 VH_RANGE_DB = (-30.0, -8.0)
 DIFF_RANGE_DB = (-8.0, 8.0)
+CHANGE_CMAP = "RdBu_r"  # diverging, colour-blind safe; low (decrease) = blue
 
 # ESA WorldCover 2020 official colours
 WORLDCOVER_COLORS = {
@@ -136,11 +137,11 @@ def sar_preview(src_path: Path, name: str, db_range: tuple[float, float] = SAR_R
 
 
 def change_preview(pre_path: Path, post_path: Path, name: str) -> tuple[Path, list]:
-    """post - pre in dB. Red = backscatter decrease (possible new water), blue = increase."""
+    """post - pre in dB, ColorBrewer RdBu reversed: blue = backscatter decrease (towards water), red = increase."""
     def build():
         pre, bounds = _reproject_to_latlon(pre_path, Resampling.average)
         post, _ = _reproject_to_latlon(post_path, Resampling.average)
-        return _palette_image(post - pre, *DIFF_RANGE_DB, "RdBu"), bounds
+        return _palette_image(post - pre, *DIFF_RANGE_DB, CHANGE_CMAP), bounds
     return _cached(name, [pre_path, post_path], build)
 
 

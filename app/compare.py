@@ -20,17 +20,25 @@ import streamlit.components.v1 as components
 from matplotlib import colormaps
 
 from app import previews
+from app.theme import GEO
 from src.common import paths
 from src.safety import flood_source
 
 COMPONENT_DIR = Path(__file__).resolve().parent / "components" / "swipe_map"
 _swipe_map = components.declare_component("swipe_map", path=str(COMPONENT_DIR))
 
-# Map colours, shared with the folium map in streamlit_app.py
-FLOOD_RGB = (34, 211, 238)          # likely new flooding: bright cyan
-PROVISIONAL_FLOOD_RGB = (192, 96, 255)  # provisional mask: violet, so it is never mistaken for the final one
-PERMANENT_WATER_RGB = (37, 99, 235)  # permanent water: royal blue
-CROPLAND_RGB = (250, 204, 21)        # cropland: amber
+# Map colours (theme.GEO), shared with the folium map in streamlit_app.py
+
+
+def _rgb(hex_color: str) -> tuple[int, int, int]:
+    h = hex_color.lstrip("#")
+    return tuple(int(h[i:i + 2], 16) for i in (0, 2, 4))
+
+
+FLOOD_RGB = _rgb(GEO["flood"])                    # likely new flooding: strong cyan-blue
+PROVISIONAL_FLOOD_RGB = _rgb(GEO["provisional"])  # provisional mask, never mistaken for the final one
+PERMANENT_WATER_RGB = _rgb(GEO["perm"])           # permanent water: muted navy blue
+CROPLAND_RGB = _rgb(GEO["cropland"])              # cropland: amber
 
 ESRI_IMAGERY = "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"
 ESRI_DARK = "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}"
@@ -52,9 +60,9 @@ def _hex(rgb) -> str:
     return "#%02x%02x%02x" % tuple(int(c) for c in rgb[:3])
 
 
-def _gradient(cmap: str, stops: int = 9) -> str:
-    cols = colormaps[cmap](np.linspace(0, 1, stops))
-    return "linear-gradient(90deg," + ",".join(_hex(c * 255) for c in cols) + ")"
+def _steps(cmap: str, stops: int = 9) -> list[str]:
+    """A stepped ramp for the legend: the colour map in `stops` flat classes."""
+    return [_hex(c * 255) for c in colormaps[cmap](np.linspace(0, 1, stops))]
 
 
 def flood_is_provisional() -> bool:
@@ -82,8 +90,8 @@ def layer_options() -> dict[str, str]:
 # ---------- legends and side labels ----------
 
 def _sar_legend(lo: float, hi: float) -> dict:
-    return {"type": "ramp", "css": "linear-gradient(90deg,#000,#fff)", "min": f"{lo:.0f} dB",
-            "max": f"{hi:.0f} dB", "note": "dark = smooth surface, e.g. open water"}
+    return {"type": "ramp", "steps": _steps("gray"), "min": f"{lo:.0f} dB".replace("-", "\u2212"),
+            "max": f"{hi:.0f} dB".replace("-", "\u2212"), "note": "Dark: smooth surface such as open water"}
 
 
 def _meta(key: str) -> dict:
@@ -92,28 +100,29 @@ def _meta(key: str) -> dict:
     worldcover_items = [[_hex(previews.WORLDCOVER_COLORS[c]), n] for c, n in [
         (40, "Cropland"), (50, "Built-up"), (30, "Grassland"), (10, "Tree cover"), (20, "Shrubland"),
         (60, "Bare / sparse"), (80, "Water"), (90, "Wetland")]]
+    lo, hi = previews.DIFF_RANGE_DB
     table = {
-        "pre_vv": ("Radar before", f"Sentinel-1A VV · {PRE}", _sar_legend(*previews.SAR_RANGE_DB)),
-        "post_vv": ("Radar after", f"Sentinel-1A VV · {POST} (4 days after the breach)",
+        "pre_vv": ("Radar before", f"Sentinel-1A VV, {PRE}", _sar_legend(*previews.SAR_RANGE_DB)),
+        "post_vv": ("Radar after", f"Sentinel-1A VV, {POST}, 4 days after the breach",
                     _sar_legend(*previews.SAR_RANGE_DB)),
-        "pre_vh": ("Radar VH before", f"Sentinel-1A VH · {PRE}", _sar_legend(*previews.VH_RANGE_DB)),
-        "post_vh": ("Radar VH after", f"Sentinel-1A VH · {POST}", _sar_legend(*previews.VH_RANGE_DB)),
-        "change": ("VV change", f"after − before · {PRE} → {POST}",
-                   {"type": "ramp", "css": _gradient("RdBu"), "min": f"{previews.DIFF_RANGE_DB[0]:+.0f} dB",
-                    "max": f"{previews.DIFF_RANGE_DB[1]:+.0f} dB",
-                    "note": "red = return dropped (possible new water)"}),
-        "flood": ("Likely new flood" + (" · provisional" if prov else ""),
+        "pre_vh": ("Radar VH before", f"Sentinel-1A VH, {PRE}", _sar_legend(*previews.VH_RANGE_DB)),
+        "post_vh": ("Radar VH after", f"Sentinel-1A VH, {POST}", _sar_legend(*previews.VH_RANGE_DB)),
+        "change": ("VV change", f"After minus before, {PRE} to {POST}",
+                   {"type": "ramp", "steps": _steps(previews.CHANGE_CMAP),
+                    "min": f"{lo:+.0f} dB".replace("-", "−"), "max": f"{hi:+.0f} dB",
+                    "note": "Blue: return dropped, towards water"}),
+        "flood": ("Likely new flooding" + (" (provisional)" if prov else ""),
                   ("Crude threshold rule, final analysis pending" if prov
-                   else f"Analysis core mask · {POST}"),
+                   else f"Radar decrease rule, {POST}"),
                   {"type": "swatches", "items": [[_hex(PROVISIONAL_FLOOD_RGB if prov else FLOOD_RGB),
-                                                  "likely new flooding" + (" (provisional)" if prov else "")]]}),
-        "perm": ("Permanent water", "JRC occurrence ≥ 80 % or WorldCover water · excluded",
-                 {"type": "swatches", "items": [[_hex(PERMANENT_WATER_RGB), "permanent water (never counted)"]]}),
-        "cropland": ("Cropland", "cropland_mask_2020 (WorldCover 2020)",
-                     {"type": "swatches", "items": [[_hex(CROPLAND_RGB), "cropland"]]}),
-        "worldcover": ("ESA WorldCover", "Land cover 2020, 10 m", {"type": "swatches", "items": worldcover_items}),
-        "esri": ("Satellite basemap", "Esri World Imagery · present day, not May 2020", None),
-        "osm": ("Street map", "OpenStreetMap · present day", None),
+                                                  "Likely new flooding" + (" (provisional)" if prov else "")]]}),
+        "perm": ("Permanent water", "JRC occurrence 80 % or more, or WorldCover water",
+                 {"type": "swatches", "items": [[_hex(PERMANENT_WATER_RGB), "Permanent water, never counted"]]}),
+        "cropland": ("Cropland 2020", "ESA WorldCover 2020, class 40",
+                     {"type": "swatches", "items": [[_hex(CROPLAND_RGB), "Cropland"]]}),
+        "worldcover": ("Land cover 2020", "ESA WorldCover, 10 m", {"type": "swatches", "items": worldcover_items}),
+        "esri": ("Satellite basemap", "Esri World Imagery, present day, not May 2020", None),
+        "osm": ("Street map", "OpenStreetMap, present day", None),
     }
     title, sub, legend = table[key]
     return {"title": title, "sub": sub, "legend": legend}
@@ -194,14 +203,14 @@ def layer_spec(key: str) -> dict:
 
 def swipe_map(left: str, right: str, *, basemap: str, opacity: float, aoi_geojson: dict | None,
               point: dict | None, center: list | None, zoom: int | None, view_token: int,
-              height: int = 640, key: str = "swipe") -> dict | None:
+              height: int = 640, key: str = "swipe", on_change=None) -> dict | None:
     """Render the swipe map. Returns the last click as {"lat", "lon", "t"} (or None)."""
     base = BASEMAPS.get(basemap, BASEMAPS["Satellite (Esri, present day)"])
     return _swipe_map(
         left=layer_spec(left), right=layer_spec(right),
         basemap=base, opacity=float(opacity), aoi=aoi_geojson, point=point,
         center=center, zoom=zoom, view_token=int(view_token), height=int(height),
-        key=key, default=None,
+        key=key, default=None, on_change=on_change,
     )
 
 
@@ -222,8 +231,8 @@ def mini_swipe_html(lat: float, lon: float, half_m: float, mtime_key: tuple) -> 
         return None
     page = _MINI_TEMPLATE.read_text(encoding="utf-8")
     return (page.replace("__PRE_SRC__", pre).replace("__POST_SRC__", post)
-            .replace("__PRE_LABEL__", html.escape(f"Before · {PRE}"))
-            .replace("__POST_LABEL__", html.escape(f"After · {POST}"))
+            .replace("__PRE_LABEL__", html.escape(f"Before, {PRE}"))
+            .replace("__POST_LABEL__", html.escape(f"After, {POST}"))
             .replace("__SPAN_M__", str(int(2 * half_m))))
 
 

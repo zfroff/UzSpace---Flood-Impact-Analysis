@@ -6,88 +6,102 @@
 <title>Swipe compare</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
 <style>
   :root {
-    --navy: #0a1628; --navy-2: #10223f; --line: rgba(255,255,255,.14);
-    --text: #f5f8ff; --muted: #9fb3cf; --accent: #38bdf8;
+    --ground: #0A1018; --surface: #1D2B3A; --raised: #38506A; --muted: #71859A;
+    --soft: #B8C4CF; --text: #F2F5F6; --flood: #1E9BFF;
   }
   html, body { margin: 0; height: 100%; background: transparent; overflow: hidden;
-    font-family: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--text); }
-  #wrap { position: relative; width: 100%; height: 100%; border-radius: 14px; overflow: hidden;
-    border: 1px solid var(--line); background: var(--navy); box-sizing: border-box;
-    -webkit-user-select: none; user-select: none; }
-  #map { position: absolute; inset: 0; background: var(--navy); cursor: crosshair; }
-  .leaflet-container { font-family: inherit; background: var(--navy); }
+    font-family: "Public Sans", system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--text);
+    font-variant-numeric: tabular-nums; }
+  #wrap { position: relative; width: 100%; height: 100%; border-radius: 6px; overflow: hidden;
+    background: var(--ground); box-sizing: border-box; -webkit-user-select: none; user-select: none; }
+  #map { position: absolute; inset: 0; background: var(--ground); cursor: crosshair; }
+  .leaflet-container { font-family: inherit; background: var(--ground); }
   .leaflet-grab { cursor: crosshair; }
   .leaflet-dragging .leaflet-grab { cursor: grabbing; }
 
   /* divider */
-  #divider { position: absolute; top: 0; bottom: 0; left: 50%; width: 36px; margin-left: -18px;
+  #divider { position: absolute; top: 0; bottom: 0; left: 50%; width: 40px; margin-left: -20px;
     z-index: 1000; cursor: ew-resize; touch-action: none; }
-  #divider .bar { position: absolute; top: 0; bottom: 0; left: 17px; width: 2px; background: #fff;
-    box-shadow: 0 0 0 1px rgba(10,22,40,.35), 0 0 14px rgba(56,189,248,.55); }
-  #divider .knob { position: absolute; top: 72%; left: 50%; width: 42px; height: 42px; margin: -21px 0 0 -21px;
-    border-radius: 50%; background: #fff; color: var(--navy); border: 0; padding: 0; cursor: ew-resize;
-    display: flex; align-items: center; justify-content: center; gap: 3px;
-    box-shadow: 0 6px 22px rgba(0,0,0,.45), 0 0 0 4px rgba(56,189,248,.35); outline: none;
-    transition: transform .12s ease, box-shadow .12s ease; }
-  #divider .knob:focus-visible { box-shadow: 0 6px 22px rgba(0,0,0,.45), 0 0 0 4px var(--accent); }
-  #divider.dragging .knob, #divider .knob:hover { transform: scale(1.08); }
+  #divider .bar { position: absolute; top: 0; bottom: 0; left: 19px; width: 2px; background: var(--text);
+    box-shadow: 0 0 0 1px rgba(10,16,24,.55); }
+  #divider .knob { position: absolute; top: 72%; left: 50%; width: 44px; height: 44px; margin: -22px 0 0 -22px;
+    border-radius: 50%; background: var(--text); color: var(--ground); border: 0; padding: 0; cursor: ew-resize;
+    display: flex; align-items: center; justify-content: center; gap: 4px;
+    box-shadow: 0 0 0 3px rgba(10,16,24,.55), 0 4px 12px rgba(0,0,0,.35); outline: none;
+    transition: transform .12s ease; }
+  #divider .knob:focus-visible { box-shadow: 0 0 0 3px var(--flood); }
+  #divider.dragging .knob, #divider .knob:hover { transform: scale(1.06); }
   #divider .knob svg { width: 9px; height: 14px; }
 
-  /* labels */
-  .tag { position: absolute; top: 12px; z-index: 1001; max-width: calc(50% - 40px); pointer-events: none;
-    background: rgba(10,22,40,.84); border: 1px solid var(--line); border-radius: 10px;
-    padding: 8px 12px 9px; backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
-    box-shadow: 0 8px 24px rgba(0,0,0,.35); }
+  /* side labels: solid panels on the map, no blur */
+  .tag { position: absolute; top: 12px; z-index: 1001; max-width: calc(50% - 44px); pointer-events: none;
+    background: rgba(10,16,24,.92); border-radius: 6px; padding: 9px 12px 10px; box-sizing: border-box; }
   .tag.left { left: 12px; } .tag.right { right: 12px; text-align: right; }
-  .tag .side { font: 500 10px/1 "IBM Plex Mono", ui-monospace, monospace; letter-spacing: .14em;
-    text-transform: uppercase; color: var(--accent); }
-  .tag .title { font-weight: 600; font-size: 15px; line-height: 1.25; margin-top: 5px; color: #fff; }
-  .tag .sub { font-size: 12px; line-height: 1.3; color: var(--muted); margin-top: 2px; }
-  .tag .loading { display: none; font-size: 11px; color: var(--accent); margin-top: 4px; }
+  .tag .side { font-size: 12px; line-height: 1; color: var(--soft); font-weight: 500; }
+  .tag .title { font-weight: 600; font-size: 16px; line-height: 1.25; margin-top: 6px; color: var(--text); }
+  .tag .sub { font-size: 12.5px; line-height: 1.35; color: var(--soft); margin-top: 2px; }
+  .tag .loading { display: none; font-size: 12px; color: var(--text); margin-top: 4px; }
   .tag.busy .loading { display: block; }
 
   /* legends */
-  .legend { position: absolute; bottom: 34px; z-index: 1001; pointer-events: none; max-width: calc(50% - 40px);
-    background: rgba(10,22,40,.84); border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px;
-    backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); font-size: 11.5px; color: var(--muted); }
+  .legend { position: absolute; bottom: 30px; z-index: 1001; pointer-events: none; max-width: calc(50% - 44px);
+    background: rgba(10,16,24,.92); border-radius: 6px; padding: 9px 11px; box-sizing: border-box;
+    font-size: 12px; color: var(--soft); }
   .legend:empty { display: none; }
   .legend.left { left: 12px; } .legend.right { right: 12px; }
-  .legend .ramp { width: 170px; height: 8px; border-radius: 4px; border: 1px solid rgba(255,255,255,.2); }
-  .legend .ends { display: flex; justify-content: space-between; font-family: "IBM Plex Mono", monospace;
-    font-size: 10.5px; color: #dbe6f6; margin-top: 3px; }
+  .legend .ramp { display: flex; width: 180px; max-width: 100%; height: 9px; border-radius: 1px; overflow: hidden; }
+  .legend .ramp i { flex: 1; }
+  .legend .ends { display: flex; justify-content: space-between; font-size: 12px; color: var(--text); margin-top: 4px; }
   .legend .note { margin-top: 3px; }
-  .legend .sw { display: flex; align-items: center; gap: 6px; line-height: 1.55; }
-  .legend .sw i { width: 11px; height: 11px; border-radius: 3px; display: inline-block; flex: none;
-    border: 1px solid rgba(255,255,255,.35); }
-  .legend .grid { display: grid; grid-template-columns: repeat(2, auto); column-gap: 12px; }
+  .legend .sw { display: flex; align-items: center; gap: 7px; line-height: 1.6; color: var(--text); }
+  .legend .sw i { width: 10px; height: 10px; border-radius: 2px; display: inline-block; flex: none; }
+  .legend .grid { display: grid; grid-template-columns: repeat(2, auto); column-gap: 14px; }
 
-  /* point marker */
+  /* the checked place: white ring, flood-blue centre when it is inside the flood */
   .pin { position: relative; width: 22px; height: 22px; }
-  .pin span { position: absolute; inset: 3px; border-radius: 50%; background: var(--c, #38bdf8);
-    border: 2px solid #fff; box-shadow: 0 0 0 2px rgba(10,22,40,.6); }
-  .pin::after { content: ""; position: absolute; inset: -8px; border-radius: 50%; border: 2px solid var(--c, #38bdf8);
-    animation: pulse 1.8s ease-out infinite; }
-  @keyframes pulse { 0% { transform: scale(.4); opacity: .9; } 100% { transform: scale(1.5); opacity: 0; } }
+  .pin span { position: absolute; inset: 2px; border-radius: 50%; background: var(--c, #B8C4CF);
+    border: 3px solid var(--text); box-shadow: 0 0 0 2px rgba(10,16,24,.8); box-sizing: border-box; }
 
-  /* leaflet chrome on navy */
-  .leaflet-top { top: 92px; }
-  .leaflet-bar { border: 1px solid var(--line) !important; box-shadow: 0 6px 18px rgba(0,0,0,.35) !important; }
-  .leaflet-bar a { background: rgba(10,22,40,.9); color: #fff; border-bottom-color: var(--line); }
-  .leaflet-bar a:hover { background: var(--navy-2); color: var(--accent); }
-  .leaflet-control-attribution { background: rgba(10,22,40,.72) !important; color: var(--muted); font-size: 10px; }
-  .leaflet-control-attribution a { color: #cfe3fb; }
-  .leaflet-control-scale-line { background: rgba(10,22,40,.7); color: #fff; border-color: #fff; }
-  .fit-btn { font-size: 15px; line-height: 30px; text-align: center; cursor: pointer; }
-  .hint { position: absolute; left: 50%; bottom: 34px; transform: translateX(-50%); z-index: 1001;
-    pointer-events: none; font-size: 11.5px; color: #dbe6f6; background: rgba(10,22,40,.7);
-    border: 1px solid var(--line); border-radius: 999px; padding: 4px 12px; white-space: nowrap;
-    transition: opacity .6s ease; }
+  /* the pilot area: everything outside it is dimmed; the boundary is labelled */
+  .aoi-label { white-space: nowrap; font-size: 12.5px; font-weight: 600; color: var(--text);
+    background: rgba(10,16,24,.92); padding: 5px 8px; border-radius: 4px; transform: translate(0, -100%);
+    margin-top: -6px; display: inline-block; pointer-events: none; }
+  .aoi-label span { font-weight: 400; color: var(--soft); }
+
+  /* leaflet chrome */
+  .leaflet-top { top: 96px; }
+  .leaflet-bar { border: 0 !important; box-shadow: none !important; }
+  .leaflet-bar a { background: rgba(10,16,24,.92); color: var(--text); border-bottom: 1px solid var(--surface);
+    width: 34px; height: 34px; line-height: 34px; }
+  .leaflet-bar a:hover { background: var(--surface); color: var(--text); }
+  .leaflet-bar a:focus-visible { outline: 2px solid var(--flood); outline-offset: 1px; }
+  .leaflet-control-attribution { background: rgba(10,16,24,.8) !important; color: var(--soft); font-size: 10.5px; }
+  .leaflet-control-attribution a { color: var(--text); }
+  .leaflet-control-scale-line { background: rgba(10,16,24,.8); color: var(--text); border-color: var(--text);
+    font-size: 11px; }
+  .fit-btn { font-size: 15px; text-align: center; cursor: pointer; }
+  .hint { position: absolute; left: 50%; bottom: 30px; transform: translateX(-50%); z-index: 1001;
+    pointer-events: none; font-size: 12.5px; color: var(--text); background: rgba(10,16,24,.92);
+    border-radius: 999px; padding: 6px 14px; white-space: nowrap; transition: opacity .6s ease; }
   .err { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
-    color: var(--muted); font-size: 14px; }
+    color: var(--soft); font-size: 14px; }
+  @media (max-width: 560px) {
+    .tag { padding: 7px 9px 8px; max-width: calc(50% - 30px); }
+    .tag .title { font-size: 14px; }
+    .tag .sub { display: none; }
+    .legend { bottom: 26px; padding: 7px 9px; max-width: calc(50% - 30px); }
+    .legend .ramp { width: 120px; }
+    .legend .note { display: none; }
+    .legend .grid { grid-template-columns: 1fr; }
+    .leaflet-top { top: 70px; }
+    .hint { display: none; }
+    .aoi-label span { display: none; }
+  }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 </style>
 </head>
 <body>
@@ -96,15 +110,15 @@
   <div id="divider" role="separator" aria-orientation="vertical" aria-label="Swipe divider">
     <div class="bar"></div>
     <button class="knob" type="button" aria-label="Drag to compare. Arrow keys move the divider.">
-      <svg viewBox="0 0 9 14"><path d="M8 1 2 7l6 6" fill="none" stroke="#0a1628" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-      <svg viewBox="0 0 9 14"><path d="m1 1 6 6-6 6" fill="none" stroke="#0a1628" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <svg viewBox="0 0 9 14"><path d="M8 1 2 7l6 6" fill="none" stroke="#0A1018" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <svg viewBox="0 0 9 14"><path d="m1 1 6 6-6 6" fill="none" stroke="#0A1018" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
     </button>
   </div>
-  <div class="tag left" id="tagL"><div class="side">◀ Left</div><div class="title"></div><div class="sub"></div><div class="loading">Loading layer…</div></div>
-  <div class="tag right" id="tagR"><div class="side">Right ▶</div><div class="title"></div><div class="sub"></div><div class="loading">Loading layer…</div></div>
+  <div class="tag left" id="tagL"><div class="side">Left</div><div class="title"></div><div class="sub"></div><div class="loading">Loading layer…</div></div>
+  <div class="tag right" id="tagR"><div class="side">Right</div><div class="title"></div><div class="sub"></div><div class="loading">Loading layer…</div></div>
   <div class="legend left" id="legL"></div>
   <div class="legend right" id="legR"></div>
-  <div class="hint" id="hint">Drag the divider to compare · click the map to inspect a place</div>
+  <div class="hint" id="hint">Drag the divider to compare, click the map to check a place</div>
 </div>
 <script>
 (function () {
@@ -145,7 +159,8 @@
       onAdd: function () {
         var div = L.DomUtil.create("div", "leaflet-bar");
         var a = L.DomUtil.create("a", "fit-btn", div);
-        a.href = "#"; a.title = "Zoom to the pilot area"; a.innerHTML = "&#x2922;";
+        a.href = "#"; a.title = "Zoom to the pilot area"; a.setAttribute("aria-label", "Zoom to the pilot area");
+        a.innerHTML = "&#x2922;";
         L.DomEvent.on(a, "click", function (e) { L.DomEvent.stop(e); if (aoiBounds) map.fitBounds(aoiBounds, { padding: [24, 24] }); });
         L.DomEvent.disableClickPropagation(div);
         return div;
@@ -160,6 +175,12 @@
     panes.right.style.zIndex = 250;
     panes.left.style.pointerEvents = "none";
     panes.right.style.pointerEvents = "none";
+    var mask = map.createPane("aoiMask");   // dims everything outside the pilot area, above both sides
+    mask.style.zIndex = 300;
+    mask.style.pointerEvents = "none";
+    var lbl = map.createPane("aoiLabel");   // the boundary label, above the dimmed mask
+    lbl.style.zIndex = 320;
+    lbl.style.pointerEvents = "none";
 
     map.on("move zoom zoomend resize viewreset", updateClip);
     map.on("click", function (e) {
@@ -237,7 +258,8 @@
   function legendHtml(lg) {
     if (!lg) return "";
     if (lg.type === "ramp") {
-      return '<div class="ramp" style="background:' + esc(lg.css) + '"></div>' +
+      var steps = (lg.steps || []).map(function (c) { return '<i style="background:' + esc(c) + '"></i>'; }).join("");
+      return '<div class="ramp">' + steps + '</div>' +
              '<div class="ends"><span>' + esc(lg.min) + '</span><span>' + esc(lg.max) + '</span></div>' +
              (lg.note ? '<div class="note">' + esc(lg.note) + '</div>' : "");
     }
@@ -292,25 +314,49 @@
     baseUrl = bm.url;
   }
 
+  // outer rings of every polygon in a GeoJSON object, as Leaflet [lat, lng] rings
+  function outerRings(geojson) {
+    var rings = [];
+    function addGeom(g) {
+      if (!g) return;
+      if (g.type === "Polygon") rings.push(g.coordinates[0]);
+      else if (g.type === "MultiPolygon") g.coordinates.forEach(function (p) { rings.push(p[0]); });
+      else if (g.type === "GeometryCollection") (g.geometries || []).forEach(addGeom);
+    }
+    if (geojson.type === "FeatureCollection") geojson.features.forEach(function (f) { addGeom(f.geometry); });
+    else if (geojson.type === "Feature") addGeom(geojson.geometry);
+    else addGeom(geojson);
+    return rings.map(function (r) { return r.map(function (c) { return [c[1], c[0]]; }); });
+  }
+
   function setAoi(geojson) {
     var k = geojson ? JSON.stringify(geojson).length + ":" + JSON.stringify(geojson).slice(0, 80) : null;
     if (k === aoiKey) return;
     if (aoiLayer) { map.removeLayer(aoiLayer); aoiLayer = null; }
     aoiKey = k;
     if (!geojson) return;
-    // dark casing + light dashed line: readable over bright and dark layers alike
-    var casing = L.geoJSON(geojson, { interactive: false, style: { color: "#0a1628", weight: 4.5, opacity: 0.7, fill: false } });
-    var line = L.geoJSON(geojson, { interactive: false, style: { color: "#7dd3fc", weight: 2, opacity: 1, fill: false, dashArray: "7 5" } });
-    aoiLayer = L.layerGroup([casing, line]).addTo(map);
+    var rings = outerRings(geojson);
+    var world = [[-85, -180], [-85, 180], [85, 180], [85, -180]];
+    // the area outside the pilot boundary, dimmed: a world rectangle with the pilot area as a hole
+    var mask = L.polygon([world].concat(rings), { pane: "aoiMask", interactive: false, stroke: false,
+                                                  fillColor: "#0A1018", fillOpacity: 0.55 });
+    var casing = L.geoJSON(geojson, { pane: "aoiMask", interactive: false, style: { color: "#0A1018", weight: 5, opacity: 0.8, fill: false } });
+    var line = L.geoJSON(geojson, { pane: "aoiMask", interactive: false, style: { color: "#F2F5F6", weight: 2, opacity: 1, fill: false } });
     aoiBounds = line.getBounds();
+    var label = L.marker(aoiBounds.getNorthWest(), {
+      interactive: false, keyboard: false, pane: "aoiLabel",
+      icon: L.divIcon({ className: "", iconSize: null, iconAnchor: [0, 0],
+                        html: '<div class="aoi-label">Pilot area <span>analysis boundary set by the challenge</span></div>' })
+    });
+    aoiLayer = L.layerGroup([mask, casing, line, label]).addTo(map);
   }
 
   function placeMarker(lat, lon, flooded) {
-    var color = flooded === true ? "#f87171" : "#38bdf8";
+    var color = flooded === true ? "#1E9BFF" : "#B8C4CF";
     var icon = L.divIcon({ className: "", html: '<div class="pin" style="--c:' + color + '"><span></span></div>',
                            iconSize: [22, 22], iconAnchor: [11, 11] });
     if (!marker) {
-      marker = L.marker([lat, lon], { icon: icon, interactive: false, keyboard: false }).addTo(map);
+      marker = L.marker([lat, lon], { icon: icon, interactive: false, keyboard: false, zIndexOffset: 1000 }).addTo(map);
     } else {
       marker.setLatLng([lat, lon]);
       marker.setIcon(icon);
@@ -336,9 +382,16 @@
     }
   }
 
+  // a phone gets a map about as tall as it is wide, not a fixed 640 px column
+  function wantedHeight(h) {
+    var w = window.innerWidth || document.documentElement.clientWidth || 0;
+    if (w && w < 600) return Math.max(380, Math.min(h, Math.round(w * 1.2)));
+    return h;
+  }
+
   function onRender(args) {
     if (!map) initMap();
-    var h = args.height || 640;
+    var h = wantedHeight(args.height || 640);
     if (h !== frameHeight) { frameHeight = h; setHeight(h); setTimeout(function () { map.invalidateSize(); updateClip(); }, 60); }
     opacity = typeof args.opacity === "number" ? args.opacity : 0.9;
     setBase(args.basemap);

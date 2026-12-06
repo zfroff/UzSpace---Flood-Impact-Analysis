@@ -1,171 +1,353 @@
-"""Look and feel: dark navy and white, one sky-blue accent.
+"""Look and feel: a slate-navy analysis screen whose one accent is the flood colour.
 
-The base colours live in .streamlit/config.toml; this module adds the fonts, the hero
-header, KPI cards and small HTML building blocks used by the panels.
+UI palette (dark to light): #0A1018 ground, #1D2B3A panels and rules, #38506A controls,
+#71859A meta text on the ground, #B8C4CF secondary text, #F2F5F6 primary text.
+The only hue in the chrome is the likely-new-flood colour of the map, so the interface and
+the map tell one story. Map symbology (GEO) is colour-blind safe (Okabe-Ito, ColorBrewer).
+
+The base colours and the font also live in .streamlit/config.toml; this module adds the
+CSS and small HTML building blocks shared by the panels.
 """
 from __future__ import annotations
 
 import html
+import math
 
 import streamlit as st
 
-NAVY = "#0a1628"
-NAVY_2 = "#10223f"
-CARD = "#12284a"
-LINE = "rgba(255,255,255,0.10)"
-TEXT = "#f5f8ff"
-MUTED = "#9fb3cf"
-ACCENT = "#38bdf8"
-DANGER = "#f87171"
-WARN = "#fbbf24"
-OK = "#34d399"
+# ---------- UI palette ----------
+GROUND = "#0A1018"
+SURFACE = "#1D2B3A"
+RAISED = "#38506A"
+MUTED = "#71859A"      # meta text on the ground only (4.9:1); never on panels
+SOFT = "#B8C4CF"       # secondary text, on the ground and on panels
+TEXT = "#F2F5F6"
+ACCENT = "#1E9BFF"     # = likely new flood on every map
+
+# ---------- map symbology ("geo palette") ----------
+GEO = {
+    "flood": "#1E9BFF",          # likely new flooding
+    "provisional": "#CC79A7",    # provisional mask (only before the analysis core has run)
+    "perm": "#1F4E79",           # permanent water, excluded
+    "cropland": "#E9A23B",       # cropland / exposed cropland
+    "road_drivable": "#D55E00",  # exposed drivable road
+    "road_other": "#E69F00",     # exposed other road classes (dashed)
+    "safe": "#009E73",
+    "near_flood": "#E69F00",
+    "flooded": "#D55E00",
+    "outside": "#71859A",
+    "route": "#F0E442",
+    "route_casing": "#0A1018",
+    "boundary": "#F2F5F6",
+    "val_detected": "#0072B2",
+    "val_false_pos": "#D55E00",
+    "val_missed": "#E69F00",
+    "val_correct_dry": "#009E73",
+    "val_uncertain": "#CC79A7",
+}
+
+PILOT_NOTE = ("Analysis covers the challenge pilot area (the northern breach outflow plain); "
+              "radar data and all totals are limited to it.")
+OUTSIDE_TEXT = "Outside the pilot area, not analysed"
+FONT_CSS = "https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700&display=swap"
 
 CSS = f"""
 <style>
-@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap');
+@import url('{FONT_CSS}');
 
 :root {{
-  --navy: {NAVY}; --navy-2: {NAVY_2}; --card: {CARD}; --line: {LINE};
-  --text: {TEXT}; --muted: {MUTED}; --accent: {ACCENT};
-  --danger: {DANGER}; --warn: {WARN}; --ok: {OK};
-  --mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --ground: {GROUND}; --surface: {SURFACE}; --raised: {RAISED}; --muted: {MUTED};
+  --soft: {SOFT}; --text: {TEXT}; --accent: {ACCENT};
+  --rule: {SURFACE}; --font: "Public Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --pad: 32px;
 }}
-html, body, .stApp, .stApp p, .stApp li, .stApp label, .stApp input, .stApp textarea,
-.stApp button, .stApp h1, .stApp h2, .stApp h3, .stApp h4, .stMarkdown, [data-baseweb="select"],
+html, body, .stApp, .stApp p, .stApp li, .stApp label, .stApp input, .stApp textarea, .stApp td, .stApp th,
+.stApp button, .stApp h1, .stApp h2, .stApp h3, .stApp h4, .stApp code, .stMarkdown, [data-baseweb="select"],
 [data-baseweb="tab"], [data-baseweb="popover"] li {{
-  font-family: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-family: var(--font);
 }}
 /* never override the icon font (icons are ligatures: the wrong font prints their names) */
 [data-testid="stIconMaterial"], .material-symbols-rounded {{
   font-family: "Material Symbols Rounded" !important;
 }}
-.stApp {{
-  background:
-    radial-gradient(1100px 520px at 85% -10%, rgba(56,189,248,0.10), transparent 60%),
-    radial-gradient(900px 500px at -10% 10%, rgba(37,99,235,0.10), transparent 60%),
-    var(--navy);
-}}
-header[data-testid="stHeader"] {{ background: transparent; }}
+.stApp {{ background: var(--ground); color: var(--text); }}
+.stApp, .num, .kpi .val, table {{ font-variant-numeric: tabular-nums; }}
+header[data-testid="stHeader"] {{ background: transparent; height: 0; }}
 [data-testid="stDecoration"], footer, #MainMenu {{ display: none !important; }}
-.block-container {{ padding-top: 1.6rem; padding-bottom: 3rem; max-width: 1480px; }}
+.block-container {{ padding: 20px var(--pad) 56px; max-width: 1520px; }}
 h1, h2, h3, h4 {{ letter-spacing: -0.01em; color: var(--text); }}
-a {{ color: var(--accent); }}
-code {{ color: #bae6fd; background: rgba(56,189,248,0.10); }}
+a {{ color: #7cc4ff; }}
+code {{ color: var(--text); background: var(--surface); font-family: var(--font); font-size: .92em;
+  padding: 1px 5px; border-radius: 4px; }}
 
-/* sidebar */
-section[data-testid="stSidebar"] {{
-  background: linear-gradient(180deg, #0d1d36 0%, #0a1628 100%);
-  border-right: 1px solid var(--line);
+/* A Streamlit rerun marks old elements stale and fades them to 33%: on a map click the whole
+   page turned grey. Keep everything at full strength while the next run streams in. */
+[data-stale="true"], .stale-element {{
+  opacity: 1 !important; transition: none !important; filter: none !important;
 }}
-section[data-testid="stSidebar"] .sb-title {{ font: 600 0.72rem/1 var(--mono); letter-spacing: .14em;
-  text-transform: uppercase; color: var(--accent); margin: 1.1rem 0 .5rem; }}
+[data-testid="stSkeleton"] {{ background: var(--surface) !important; }}
 
-/* tabs */
-.stTabs [data-baseweb="tab-list"] {{ gap: .35rem; border-bottom: 1px solid var(--line); }}
-.stTabs [data-baseweb="tab"] {{ height: 2.6rem; padding: 0 1rem; border-radius: 10px 10px 0 0;
-  color: var(--muted); font-weight: 500; background: transparent; }}
-.stTabs [data-baseweb="tab"]:hover {{ color: var(--text); background: rgba(255,255,255,0.03); }}
-.stTabs [aria-selected="true"] {{ color: #fff !important; background: rgba(56,189,248,0.10) !important; }}
-.stTabs [data-baseweb="tab-highlight"] {{ background-color: var(--accent); height: 2px; }}
-.stTabs [data-baseweb="tab-border"] {{ display: none; }}
+/* sidebar: same ground, one rule */
+section[data-testid="stSidebar"] {{ background: var(--ground); border-right: 1px solid var(--rule); }}
+section[data-testid="stSidebar"] .sb-title {{ font-size: 13px; font-weight: 600; color: var(--soft);
+  margin: 22px 0 8px; }}
+section[data-testid="stSidebar"] p, section[data-testid="stSidebar"] li {{ font-size: 14px; }}
+.sb-status {{ display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; font-size: 14px; }}
+.sb-status .ok {{ color: var(--text); }} .sb-status .wait {{ color: var(--muted); }}
 
-/* inputs and buttons */
-.stButton > button, .stFormSubmitButton > button, .stLinkButton > a {{
-  border-radius: 10px; border: 1px solid rgba(56,189,248,0.45); font-weight: 600;
+/* tabs: the only selection mark is a line in the flood colour, as wide as its label */
+.stTabs [role="tablist"] {{ gap: 28px; border-bottom: 1px solid var(--rule); overflow-x: auto; scrollbar-width: none; }}
+.stTabs [data-testid="stTab"] {{ height: 46px; padding: 0; color: var(--soft); font-weight: 500;
+  background: transparent; flex: none; }}
+.stTabs [data-testid="stTab"] p {{ font-size: 15px; font-weight: 500; color: inherit; white-space: nowrap; }}
+.stTabs [data-testid="stTab"]:hover {{ color: var(--text); }}
+.stTabs [data-testid="stTab"]:focus-visible {{ outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 2px; }}
+.stTabs [data-testid="stTab"][aria-selected="true"] {{ color: var(--text) !important; }}
+.stTabs .react-aria-SelectionIndicator {{ background-color: var(--accent) !important; height: 2px !important; }}
+.stTabs [data-testid="stTabPanel"] {{ padding-top: 18px; }}
+
+/* controls: one height, slate fills, a stronger line than panels */
+.stButton > button, .stFormSubmitButton > button, .stLinkButton > a, [data-testid="stPopover"] button {{
+  border-radius: 6px; min-height: 38px; font-weight: 600; border: 1px solid var(--raised);
+  background: var(--surface); color: var(--text); transition: background .12s ease, border-color .12s ease;
 }}
+.stButton > button:hover, [data-testid="stPopover"] button:hover {{ border-color: var(--soft); color: var(--text); }}
 .stFormSubmitButton > button[kind="primaryFormSubmit"], .stButton > button[kind="primary"] {{
-  background: var(--accent); color: var(--navy); border-color: var(--accent);
+  background: var(--accent); color: var(--ground); border-color: var(--accent);
 }}
-[data-baseweb="select"] > div, .stTextInput input {{ border-radius: 10px !important; }}
-[data-testid="stMetric"] {{ background: var(--navy-2); border: 1px solid var(--line); border-radius: 12px; padding: .7rem .9rem; }}
-[data-testid="stMetricValue"] {{ font-family: var(--mono); }}
-[data-testid="stDataFrame"] {{ border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }}
-[data-testid="stExpander"] details {{ border-color: var(--line) !important; border-radius: 12px !important; }}
-iframe {{ border-radius: 14px; }}
+.stFormSubmitButton > button[kind="primaryFormSubmit"]:hover {{ background: #4fb2ff; border-color: #4fb2ff; color: var(--ground); }}
+.stButton > button:focus-visible, .stFormSubmitButton > button:focus-visible {{ outline: 2px solid var(--accent); outline-offset: 2px; }}
+[data-baseweb="select"] > div, .stTextInput [data-baseweb="input"] {{ border-radius: 6px !important;
+  background: var(--surface) !important; border-color: var(--raised) !important; min-height: 38px; }}
+.stTextInput input {{ background: transparent !important; }}
+.stTextInput input::placeholder {{ color: var(--soft); opacity: .75; }}
+[data-testid="stWidgetLabel"] p {{ font-size: 13px; color: var(--soft); font-weight: 500; }}
+[data-testid="stSlider"] [role="slider"] {{ background: var(--text); box-shadow: none; }}
+[data-testid="stDataFrame"] {{ border: 1px solid var(--rule); border-radius: 6px; overflow: hidden; }}
+[data-testid="stExpander"] details {{ border-color: var(--rule) !important; border-radius: 6px !important; }}
+iframe {{ border-radius: 6px; }}
+[data-testid="stAlert"] {{ border-radius: 6px; }}
 
-/* hero */
-.hero {{ display: flex; justify-content: space-between; align-items: flex-end; gap: 2rem; flex-wrap: wrap;
-  padding: .2rem 0 1.1rem; border-bottom: 1px solid var(--line); margin-bottom: 1.1rem; }}
-.hero .kicker {{ font: 500 .74rem/1 var(--mono); letter-spacing: .16em; text-transform: uppercase; color: var(--accent); }}
-.hero h1 {{ font-size: 2.35rem; line-height: 1.08; font-weight: 700; margin: .55rem 0 .5rem; padding: 0; color: #fff !important; }}
-.hero h1 .loc {{ color: var(--muted); font-weight: 500; }}
-.hero p {{ margin: 0; max-width: 760px; color: #c9d6ea; font-size: 1.02rem; line-height: 1.5; }}
-.timeline {{ display: flex; align-items: stretch; gap: 0; border: 1px solid var(--line); border-radius: 14px;
-  background: rgba(16,34,63,0.7); overflow: hidden; }}
-.timeline .step {{ padding: .7rem 1rem; min-width: 118px; border-right: 1px solid var(--line); }}
-.timeline .step:last-child {{ border-right: 0; }}
-.timeline .step .lbl {{ font: 500 .66rem/1 var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }}
-.timeline .step .val {{ font: 600 1.02rem/1.2 var(--mono); color: #fff; margin-top: .4rem; white-space: nowrap; }}
-.timeline .step .note {{ font-size: .74rem; color: var(--muted); margin-top: .2rem; white-space: nowrap; }}
-.timeline .step.breach .val {{ color: var(--danger); }}
-.timeline .step.post .val {{ color: var(--accent); }}
+/* top bar: product mark, name and scope; the three dates on the right */
+.topbar {{ display: flex; align-items: center; justify-content: space-between; gap: 16px 32px; flex-wrap: wrap;
+  padding: 2px 0 14px; border-bottom: 1px solid var(--rule); margin-bottom: 22px; }}
+.brand {{ display: flex; align-items: center; gap: 12px; min-width: 0; }}
+.brand svg {{ flex: none; }}
+.brand .name {{ font-size: 16px; font-weight: 700; color: var(--text); white-space: nowrap; }}
+.brand .scope {{ font-size: 14px; color: var(--muted); white-space: nowrap; }}
+.dates {{ display: flex; align-items: baseline; gap: 22px; flex-wrap: wrap; font-size: 13px; color: var(--muted); }}
+.dates b {{ display: inline-block; margin-left: 6px; font-weight: 600; color: var(--text); font-size: 14px; }}
+.dates .breach b {{ color: var(--text); }}
+.dates .gap {{ color: var(--muted); }}
 
-/* KPI cards */
-.kpis {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: .8rem; margin: 0 0 1rem; }}
-.kpi {{ background: linear-gradient(180deg, rgba(18,40,74,0.95), rgba(16,34,63,0.95)); border: 1px solid var(--line);
-  border-radius: 14px; padding: .95rem 1.1rem 1rem; position: relative; overflow: hidden; }}
-.kpi::before {{ content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: var(--c, var(--accent)); }}
-.kpi .lbl {{ font-size: .8rem; color: var(--muted); font-weight: 500; }}
-.kpi .val {{ font: 600 1.9rem/1.1 var(--mono); color: #fff; margin-top: .35rem; letter-spacing: -0.02em; }}
-.kpi .val small {{ font-size: .95rem; color: var(--muted); font-weight: 500; margin-left: .25rem; }}
-.kpi .note {{ font-size: .74rem; color: var(--muted); margin-top: .25rem; }}
-.kpi.pending .val {{ color: #5d7393; }}
+/* title block */
+.title {{ margin-bottom: 18px; }}
+.title h1 {{ font-size: 28px; line-height: 1.15; font-weight: 700; margin: 0; padding: 0; color: var(--text) !important; }}
+.title p {{ margin: 10px 0 0; max-width: 620px; color: var(--soft); font-size: 15px; line-height: 1.5; }}
+.title p b {{ color: var(--text); font-weight: 600; }}
 
-/* banners, cards, chips */
-.banner {{ display: flex; gap: .75rem; align-items: flex-start; border: 1px solid rgba(192,96,255,0.45);
-  background: rgba(192,96,255,0.08); border-radius: 12px; padding: .7rem 1rem; margin: 0 0 1rem; color: #e9dcff; font-size: .9rem; }}
-.banner b {{ color: #fff; }}
-.banner .dot {{ width: 10px; height: 10px; border-radius: 3px; background: #c060ff; margin-top: .35rem; flex: none; }}
-.card {{ background: rgba(16,34,63,0.85); border: 1px solid var(--line); border-radius: 14px; padding: 1rem 1.1rem; margin-bottom: .8rem; }}
-.card h4 {{ font: 600 .72rem/1 var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--accent);
-  margin: 0 0 .8rem; padding: 0; }}
-.chip {{ display: inline-flex; align-items: center; gap: .4rem; border-radius: 999px; padding: .28rem .7rem;
-  font: 600 .74rem/1 var(--mono); letter-spacing: .06em; text-transform: uppercase; border: 1px solid; }}
-.chip.flood {{ color: #fecaca; border-color: rgba(248,113,113,.55); background: rgba(248,113,113,.12); }}
-.chip.dry {{ color: #bbf7d0; border-color: rgba(52,211,153,.5); background: rgba(52,211,153,.10); }}
-.chip.perm {{ color: #bfdbfe; border-color: rgba(37,99,235,.7); background: rgba(37,99,235,.18); }}
-.chip.out {{ color: #d1d9e6; border-color: rgba(255,255,255,.25); background: rgba(255,255,255,.05); }}
-.chip.prov {{ color: #e9d5ff; border-color: rgba(192,96,255,.55); background: rgba(192,96,255,.12); }}
-.chip.warn {{ color: #fde68a; border-color: rgba(251,191,36,.55); background: rgba(251,191,36,.10); }}
+/* KPI strip: one container split by rules; each label carries its map symbol */
+.kpis {{ display: grid; grid-template-columns: 1.25fr 1fr 1fr 1fr; border: 1px solid var(--rule); border-radius: 6px; }}
+.kpi {{ padding: 14px 18px 15px; border-left: 1px solid var(--rule); min-width: 0; }}
+.kpi:first-child {{ border-left: 0; }}
+.kpi .lbl {{ font-size: 13px; color: var(--soft); line-height: 1.3; display: flex; gap: 8px; align-items: baseline; }}
+.kpi .val {{ font-size: 24px; font-weight: 600; color: var(--text); margin-top: 8px; line-height: 1.1; white-space: nowrap; }}
+.kpi.lead .val {{ font-size: 34px; font-weight: 700; letter-spacing: -0.02em; }}
+.kpi .val small {{ font-size: 14px; color: var(--soft); font-weight: 500; margin-left: 4px; letter-spacing: 0; }}
+.kpi .note {{ font-size: 12px; color: var(--soft); margin-top: 6px; line-height: 1.35; }}
+.kpi.pending .val {{ color: var(--muted); }}
+.sym {{ display: inline-block; width: 10px; height: 10px; border-radius: 2px; flex: none; transform: translateY(1px); }}
+.sym.line {{ height: 3px; width: 14px; border-radius: 0; transform: translateY(-3px); }}
+.sym.dash {{ height: 0; width: 14px; border-top: 3px dashed; background: none !important; transform: translateY(-3px); }}
+.sym.dot {{ border-radius: 50%; }}
+
+/* layer key and the pilot-area sentence above a map */
+.mapnote {{ display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 24px;
+  margin: 4px 0 10px; font-size: 13px; color: var(--soft); }}
+.key {{ display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 13px; color: var(--soft); }}
+.key span {{ display: inline-flex; align-items: baseline; gap: 7px; white-space: nowrap; }}
+.below-map {{ font-size: 12px; color: var(--muted); margin-top: 8px; }}
+
+/* banner (only while the mask is provisional) */
+.banner {{ display: flex; gap: 12px; align-items: flex-start; border: 1px solid var(--raised);
+  background: var(--surface); border-radius: 6px; padding: 10px 14px; margin: 0 0 16px; color: var(--soft); font-size: 14px; }}
+.banner b {{ color: var(--text); }}
+.banner .dot {{ width: 10px; height: 10px; border-radius: 2px; background: {GEO["provisional"]}; margin-top: 5px; flex: none; }}
+
+/* panels: no fill, one quiet rule */
+.card {{ border: 1px solid var(--rule); border-radius: 6px; padding: 16px 18px; margin-bottom: 12px; background: transparent; }}
+.card h4 {{ font-size: 16px; font-weight: 600; color: var(--text); margin: 0 0 12px; padding: 0; line-height: 1.3; }}
+.card h4 small {{ font-size: 13px; font-weight: 400; color: var(--soft); margin-left: 6px; }}
+
+/* status pills: neutral pill, the map symbol as its dot */
+.chip {{ display: inline-flex; align-items: center; gap: 7px; border-radius: 999px; padding: 4px 11px 4px 9px;
+  font-size: 13px; font-weight: 500; line-height: 1.2; background: var(--surface); color: var(--text);
+  white-space: nowrap; flex: none; }}
+.chip::before {{ content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--c, var(--soft)); flex: none; }}
+.chip.flood {{ --c: {GEO["flood"]}; }}
+.chip.dry {{ --c: {GEO["safe"]}; }}
+.chip.perm {{ --c: {GEO["perm"]}; box-shadow: inset 0 0 0 1px #2c6aa3; }}
+.chip.out {{ --c: {GEO["outside"]}; color: var(--soft); }}
+.chip.prov {{ --c: {GEO["provisional"]}; }}
+.chip.warn {{ --c: {GEO["cropland"]}; }}
 
 /* point report */
-.pt-head {{ display: flex; align-items: center; gap: .7rem; flex-wrap: wrap; margin: .2rem 0 .8rem; }}
-.pt-head .coords {{ font: 600 1.15rem/1 var(--mono); color: #fff; }}
-.pt-head .lbl {{ font: 500 .7rem/1 var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }}
-.readings {{ width: 100%; border-collapse: collapse; font-size: .86rem; }}
-.readings th {{ font: 500 .68rem/1.2 var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--muted);
-  text-align: right; padding: 0 .4rem .5rem; font-weight: 500; }}
+.pt-head {{ display: flex; align-items: center; gap: 10px 14px; flex-wrap: wrap; margin: 6px 0 14px; }}
+.pt-head .lbl {{ font-size: 20px; font-weight: 400; color: var(--soft); }}
+.pt-head .coords {{ font-size: 20px; font-weight: 600; color: var(--text); }}
+.readings {{ width: 100%; border-collapse: collapse; font-size: 14px; }}
+.readings th {{ font-size: 12px; line-height: 1.3; color: var(--soft); text-align: right; padding: 0 6px 8px; font-weight: 500; }}
 .readings th:first-child, .readings td:first-child {{ text-align: left; }}
-.readings td {{ padding: .45rem .4rem; border-top: 1px solid var(--line); text-align: right; font-family: var(--mono); color: #fff; }}
-.readings td small {{ display: block; color: var(--muted); font-size: .72rem; }}
-.readings td.neg {{ color: #fca5a5; }} .readings td.pos {{ color: #93c5fd; }}
-.dbscale {{ position: relative; height: 34px; margin: .9rem 0 .2rem; }}
-.dbscale .track {{ position: absolute; left: 0; right: 0; top: 14px; height: 8px; border-radius: 4px;
-  background: linear-gradient(90deg, #000, #fff); border: 1px solid rgba(255,255,255,.2); }}
-.dbscale .water {{ position: absolute; top: 10px; height: 16px; left: 0; border-right: 1px dashed rgba(56,189,248,.8); }}
-.dbscale .mk {{ position: absolute; top: 0; transform: translateX(-50%); font: 600 .62rem/1 var(--mono); text-align: center; }}
-.dbscale .mk i {{ display: block; width: 3px; height: 18px; margin: 3px auto 0; border-radius: 2px; }}
-.dbscale .mk.b {{ color: #e2e8f0; }} .dbscale .mk.b i {{ background: #e2e8f0; }}
-.dbscale .mk.a {{ color: var(--accent); }} .dbscale .mk.a i {{ background: var(--accent); }}
-.dbends {{ display: flex; justify-content: space-between; font: 500 .66rem/1 var(--mono); color: var(--muted); }}
-.explain {{ margin-top: .8rem; padding: .7rem .85rem; border-radius: 10px; background: rgba(56,189,248,0.07);
-  border: 1px solid rgba(56,189,248,0.22); color: #dbeafe; font-size: .88rem; line-height: 1.45; }}
-.facts {{ display: grid; grid-template-columns: auto 1fr; gap: .5rem .9rem; font-size: .86rem; }}
-.facts dt {{ color: var(--muted); }}
-.facts dd {{ margin: 0; color: #fff; }}
-.facts dd small {{ color: var(--muted); }}
-.swatch {{ display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: .35rem; border: 1px solid rgba(255,255,255,.35); }}
-.muted {{ color: var(--muted); }}
-.small {{ font-size: .8rem; }}
-.big {{ font: 600 1.35rem/1.15 var(--mono); color: #fff; }}
-.headline {{ font-size: 1.3rem; line-height: 1.25; font-weight: 600; color: #fff; }}
-.headline .small {{ font-size: .8rem; font-weight: 400; margin-left: .35rem; }}
-.legend-row {{ display: flex; flex-wrap: wrap; gap: .4rem 1.1rem; font-size: .8rem; color: var(--muted); margin-top: .6rem; }}
-.legend-row i {{ display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: .35rem; border: 1px solid rgba(255,255,255,.4); vertical-align: -1px; }}
-.empty-state {{ border: 1px dashed rgba(255,255,255,0.18); border-radius: 14px; padding: 1.2rem 1.3rem; color: var(--muted); }}
-.empty-state b {{ color: #fff; }}
+.readings td {{ padding: 8px 6px; border-top: 1px solid var(--rule); text-align: right; color: var(--text); }}
+.readings td small {{ display: block; color: var(--soft); font-size: 12px; }}
+.readings td.neg, .readings td.pos {{ color: var(--text); font-weight: 600; }}
+.dbscale {{ position: relative; height: 40px; margin: 16px 0 4px; }}
+.dbscale .track {{ position: absolute; left: 0; right: 0; top: 18px; height: 8px; display: flex; border-radius: 2px; overflow: hidden; }}
+.dbscale .track i {{ flex: 1; }}
+.dbscale .water {{ position: absolute; top: 14px; height: 16px; left: 0; border-right: 2px solid var(--accent); }}
+.dbscale .mk {{ position: absolute; top: 0; transform: translateX(-50%); font-size: 12px; font-weight: 600; text-align: center; white-space: nowrap; }}
+.dbscale .mk i {{ display: block; width: 2px; height: 22px; margin: 2px auto 0; }}
+.dbscale .mk.b {{ color: var(--soft); }} .dbscale .mk.b i {{ background: var(--soft); }}
+.dbscale .mk.a {{ color: var(--text); }} .dbscale .mk.a i {{ background: var(--text); }}
+.dbends {{ display: flex; justify-content: space-between; gap: 12px; font-size: 12px; color: var(--soft); }}
+.explain {{ margin-top: 14px; padding: 12px 14px; border-radius: 6px; background: var(--surface);
+  color: var(--text); font-size: 14px; line-height: 1.5; }}
+.explain b {{ font-weight: 600; }}
+.facts {{ display: grid; grid-template-columns: minmax(110px, auto) 1fr; gap: 9px 16px; font-size: 14px; margin: 0; }}
+.facts dt {{ color: var(--soft); }}
+.facts dd {{ margin: 0; color: var(--text); }}
+.facts dd small {{ color: var(--soft); font-size: 13px; }}
+.swatch {{ display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 7px; }}
+.muted {{ color: var(--soft); }}
+.small {{ font-size: 13px; }}
+.big {{ font-size: 22px; font-weight: 600; color: var(--text); line-height: 1.2; margin-top: 4px; }}
+.headline {{ font-size: 18px; line-height: 1.3; font-weight: 600; color: var(--text); }}
+.headline .small {{ font-size: 13px; font-weight: 400; margin-left: 6px; }}
+.legend-row {{ display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 13px; color: var(--soft); margin-top: 10px; }}
+.legend-row span {{ display: inline-flex; align-items: baseline; gap: 7px; }}
+.legend-row b {{ color: var(--text); font-weight: 600; }}
+.empty-state {{ border: 1px dashed var(--raised); border-radius: 6px; padding: 16px 18px; color: var(--soft); font-size: 15px; line-height: 1.5; }}
+.empty-state b {{ color: var(--text); font-weight: 600; }}
+.safe-grid {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 14px; margin-top: 4px; }}
+.safe-grid .lab {{ font-size: 13px; color: var(--soft); }}
+.safe-grid .sub {{ font-size: 12px; color: var(--soft); margin-top: 2px; }}
+.fine {{ font-size: 12px; color: var(--soft); margin-top: 12px; line-height: 1.45; }}
+
+/* section headings inside tabs */
+.sec {{ font-size: 20px; font-weight: 400; color: var(--soft); margin: 44px 0 14px; }}
+.sec:first-child {{ margin-top: 4px; }}
+.sec b {{ color: var(--text); font-weight: 600; }}
+.lede {{ font-size: 15px; color: var(--soft); max-width: 760px; line-height: 1.5; margin: 0 0 18px; }}
+.lede b {{ color: var(--text); font-weight: 600; }}
+
+/* data tables */
+.dt {{ width: 100%; border-collapse: collapse; font-size: 14px; }}
+.dt th {{ font-size: 12px; font-weight: 500; color: var(--soft); text-align: left; padding: 0 12px 10px 0; vertical-align: bottom; }}
+.dt td {{ padding: 11px 12px 11px 0; border-top: 1px solid var(--rule); color: var(--soft); vertical-align: top; line-height: 1.4; }}
+.dt td.id {{ color: var(--text); font-weight: 600; white-space: nowrap; }}
+.dt td.v {{ color: var(--text); font-weight: 600; text-align: right; white-space: nowrap; }}
+.dt th.r, .dt td.r {{ text-align: right; white-space: nowrap; }}
+.dt td small {{ color: var(--soft); font-size: 12px; }}
+.dt .tagc {{ display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; color: var(--text); }}
+.scroll-x {{ overflow-x: auto; }}
+.dt.narrow {{ max-width: 820px; }}
+
+/* bar list: road length by class */
+.bars {{ display: grid; grid-template-columns: minmax(110px, 160px) 1fr; gap: 6px 14px; align-items: center; font-size: 14px; }}
+.bars .nm {{ color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }}
+.bars .nm small {{ color: var(--soft); font-size: 12px; margin-left: 4px; }}
+.bars .tr {{ display: flex; align-items: center; gap: 8px; min-width: 0; }}
+.bars .b {{ height: 10px; border-radius: 1px; flex: none; }}
+.bars .b.dash {{ background: none !important; box-shadow: inset 0 0 0 2px {GEO["road_other"]}; }}
+.bars .vl {{ color: var(--text); white-space: nowrap; font-weight: 600; }}
+.bars .vl small {{ color: var(--soft); font-weight: 400; }}
+
+/* validation: the 36 points as one stacked bar */
+.stack {{ display: flex; height: 18px; border-radius: 3px; overflow: hidden; gap: 2px; margin: 6px 0 16px; }}
+.vcounts {{ display: grid; grid-template-columns: repeat(5, 1fr); border: 1px solid var(--rule); border-radius: 6px; }}
+.vcounts > div {{ padding: 12px 16px; border-left: 1px solid var(--rule); }}
+.vcounts > div:first-child {{ border-left: 0; }}
+.vcounts .lbl {{ font-size: 13px; color: var(--soft); display: flex; gap: 8px; align-items: baseline; line-height: 1.3; }}
+.vcounts .val {{ font-size: 24px; font-weight: 600; margin-top: 6px; }}
+.vcounts .val small {{ font-size: 13px; color: var(--soft); font-weight: 400; margin-left: 4px; }}
+
+/* histogram of the backscatter change */
+.hist {{ position: relative; height: 230px; margin: 10px 0 0 52px; }}
+.hist .grid {{ position: absolute; left: 0; right: 0; border-top: 1px solid var(--rule); }}
+.hist .grid span {{ position: absolute; right: calc(100% + 8px); top: -8px; font-size: 12px; color: var(--soft); white-space: nowrap; }}
+.hist .cols {{ position: absolute; inset: 0; display: flex; align-items: flex-end; gap: 1px; }}
+.hist .cols i {{ flex: 1; background: var(--raised); min-height: 0; }}
+.hist .cols i.hit {{ background: var(--accent); }}
+.hist .ref {{ position: absolute; top: -6px; bottom: 0; border-left: 1px dashed var(--text); }}
+.hist .ref span {{ position: absolute; left: 6px; top: -2px; font-size: 12px; color: var(--text); white-space: nowrap; }}
+.hist-x {{ position: relative; height: 22px; margin: 6px 0 0 52px; font-size: 12px; color: var(--soft); }}
+.hist-x span {{ position: absolute; transform: translateX(-50%); white-space: nowrap; }}
+.steps {{ margin: 0 0 8px; padding-left: 22px; max-width: 820px; font-size: 15px; line-height: 1.55; color: var(--soft); }}
+.steps li {{ margin-bottom: 10px; padding-left: 4px; }}
+.steps li b {{ color: var(--text); font-weight: 600; }}
+
+/* Streamlit boxes every markdown table cell; these tables use rules between rows only */
+.stMarkdown table.readings, .stMarkdown table.dt {{ border: 0; margin: 0; }}
+.stMarkdown table.readings tr, .stMarkdown table.dt tr {{ border: 0; background: transparent; }}
+.stMarkdown table.readings th, .stMarkdown table.dt th {{ border: 0; background: transparent; }}
+.stMarkdown table.readings td, .stMarkdown table.dt td {{ border: 0; border-top: 1px solid var(--rule); background: transparent; }}
+.stMarkdown dl.facts dt, .stMarkdown dl.facts dd {{ font-size: 14px; line-height: 1.45; }}
+.stMarkdown dl.facts dd small {{ font-size: 13px; }}
+
+/* phone and tablet */
+@media (max-width: 1100px) {{
+  .kpis {{ grid-template-columns: 1fr 1fr; }}
+  .kpi:nth-child(3) {{ border-left: 0; }}
+  .kpi:nth-child(n+3) {{ border-top: 1px solid var(--rule); }}
+  .vcounts {{ grid-template-columns: repeat(3, 1fr); }}
+  .vcounts > div:nth-child(4) {{ border-left: 0; }}
+  .vcounts > div:nth-child(n+4) {{ border-top: 1px solid var(--rule); }}
+}}
+@media (max-width: 640px) {{
+  :root {{ --pad: 16px; }}
+  .block-container {{ padding-top: 14px; }}
+  .topbar {{ margin-bottom: 16px; }}
+  .brand .scope {{ display: none; }}
+  .dates {{ gap: 14px; font-size: 12px; }}
+  .dates b {{ font-size: 13px; margin-left: 4px; }}
+  .title h1 {{ font-size: 23px; }}
+  .title p {{ font-size: 14px; }}
+  .kpi {{ padding: 12px 14px; }}
+  .kpi.lead .val {{ font-size: 28px; }}
+  .kpi .val {{ font-size: 21px; }}
+  .stTabs [data-baseweb="tab-list"] {{ gap: 20px; }}
+  .pt-head .lbl, .pt-head .coords {{ font-size: 17px; }}
+  .vcounts {{ grid-template-columns: 1fr 1fr; }}
+  .vcounts > div:nth-child(n) {{ border-left: 0; border-top: 1px solid var(--rule); }}
+  .vcounts > div:nth-child(even) {{ border-left: 1px solid var(--rule); }}
+  .vcounts > div:nth-child(-n+2) {{ border-top: 0; }}
+  .vcounts > div:last-child {{ grid-column: 1 / -1; border-left: 0; }}
+  .hist {{ height: 180px; margin-left: 44px; }}
+  .hist-x {{ margin-left: 44px; }}
+  /* swipe controls: two rows (left, swap, right / basemap, opacity) instead of five stacked rows */
+  .st-key-cmp_controls [data-testid="stHorizontalBlock"] {{ flex-wrap: wrap !important; gap: 10px 8px !important; }}
+  .st-key-cmp_controls [data-testid="stColumn"] {{ min-width: 0 !important; flex: 1 1 calc(50% - 30px) !important; width: auto !important; }}
+  .st-key-cmp_controls [data-testid="stColumn"]:nth-child(2) {{ flex: 0 0 44px !important; }}
+  .st-key-cmp_controls [data-testid="stColumn"]:nth-child(n+4) {{ flex: 1 1 calc(50% - 8px) !important; }}
+  .st-key-cmp_controls [data-testid="stColumn"]:nth-child(2) [data-testid="stWidgetLabel"] {{ display: none; }}
+}}
+@media (prefers-reduced-motion: reduce) {{
+  * {{ transition: none !important; animation: none !important; }}
+}}
 </style>
 """
+
+MARK_SVG = (
+    '<svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true">'
+    f'<rect x="0" y="0" width="26" height="26" rx="5" fill="{SURFACE}"/>'
+    # the dam wall, breached, and the water spreading below it
+    f'<path d="M5 8h6.5M14.5 8H21" stroke="{TEXT}" stroke-width="2.4" stroke-linecap="round"/>'
+    f'<path d="M5 14.5c2.2 0 2.2 1.6 4.4 1.6s2.2-1.6 4.4-1.6 2.2 1.6 4.4 1.6 2.2-1.6 2.8-1.6" fill="none" '
+    f'stroke="{ACCENT}" stroke-width="2" stroke-linecap="round"/>'
+    f'<path d="M5 19.5c2.2 0 2.2 1.6 4.4 1.6s2.2-1.6 4.4-1.6 2.2 1.6 4.4 1.6 2.2-1.6 2.8-1.6" fill="none" '
+    f'stroke="{ACCENT}" stroke-width="2" stroke-linecap="round" opacity=".55"/>'
+    '</svg>'
+)
 
 
 def inject_css() -> None:
@@ -181,36 +363,49 @@ def md(markup: str) -> None:
     st.markdown(" ".join(line.strip() for line in markup.splitlines() if line.strip()), unsafe_allow_html=True)
 
 
-def hero(breach: str, pre: str, post: str) -> None:
+def sym(color: str, kind: str = "box") -> str:
+    """A map symbol scaled down: box (area), line, dash (dashed line) or dot (point)."""
+    style = f"border-color:{color}" if kind == "dash" else f"background:{color}"
+    cls = "" if kind == "box" else f" {kind}"
+    return f'<i class="sym{cls}" style="{style}"></i>'
+
+
+def num(v: float, decimals: int = 0) -> str:
+    """Thousands separators, fixed decimals, a real minus sign."""
+    s = f"{v:,.{decimals}f}"
+    return s.replace("-", "−")
+
+
+def topbar(breach: str, pre: str, post: str) -> None:
     md(f"""
-    <div class="hero">
-      <div>
-        <div class="kicker">UzSpace Challenge 1 · Flood impact analysis</div>
-        <h1>Sardoba Dam breach <span class="loc">· Syrdarya, Uzbekistan</span></h1>
-        <p>Sentinel-1 radar from before and after the 1 May 2020 breach shows where water newly spread
-        across the plain. Compare the two passes, click any place to see the evidence, and find the
-        nearest dry, safe place.</p>
-      </div>
-      <div class="timeline">
-        <div class="step"><div class="lbl">Radar before</div><div class="val">{esc(pre)}</div><div class="note">Sentinel-1A</div></div>
-        <div class="step breach"><div class="lbl">Dam breach</div><div class="val">{esc(breach)}</div><div class="note">Sardoba reservoir</div></div>
-        <div class="step post"><div class="lbl">Radar after</div><div class="val">{esc(post)}</div><div class="note">+4 days after breach</div></div>
+    <div class="topbar">
+      <div class="brand">{MARK_SVG}<span class="name">Sardoba flood impact</span>
+        <span class="scope">Syrdarya region, Uzbekistan</span></div>
+      <div class="dates">
+        <span>Radar before<b>{esc(pre)}</b></span>
+        <span class="breach">Dam breach<b>{esc(breach)}</b></span>
+        <span>Radar after<b>{esc(post)}</b></span>
       </div>
     </div>
     """)
 
 
-def kpi_cards(cards: list[dict]) -> None:
-    """cards: {label, value (str or None), unit, note, color}."""
+def title(h1: str, finding_html: str) -> None:
+    md(f'<div class="title"><h1>{esc(h1)}</h1><p>{finding_html}</p></div>')
+
+
+def kpi_strip(cards: list[dict]) -> None:
+    """cards: {label, value (str or None), unit, note, color, kind, lead}."""
     parts = []
     for c in cards:
         pending = c.get("value") is None
         val = "—" if pending else esc(c["value"])
         unit = "" if pending else f"<small>{esc(c.get('unit', ''))}</small>"
+        cls = "kpi" + (" lead" if c.get("lead") else "") + (" pending" if pending else "")
+        mark = sym(c["color"], c.get("kind", "box")) if c.get("color") else ""
         parts.append(
-            f'<div class="kpi{" pending" if pending else ""}" style="--c:{c.get("color", ACCENT)}">'
-            f'<div class="lbl">{esc(c["label"])}</div><div class="val">{val}{unit}</div>'
-            f'<div class="note">{esc(c.get("note", ""))}</div></div>'
+            f'<div class="{cls}"><div class="lbl">{mark}<span>{esc(c["label"])}</span></div>'
+            f'<div class="val">{val}{unit}</div><div class="note">{esc(c.get("note", ""))}</div></div>'
         )
     md('<div class="kpis">' + "".join(parts) + "</div>")
 
@@ -221,3 +416,47 @@ def banner(text_html: str) -> None:
 
 def sidebar_title(text: str) -> None:
     st.sidebar.markdown(f'<div class="sb-title">{esc(text)}</div>', unsafe_allow_html=True)
+
+
+def section(text_html: str) -> None:
+    md(f'<div class="sec">{text_html}</div>')
+
+
+# ---------- small charts in HTML (they reflow on a phone, unlike a scaled SVG) ----------
+
+def _nice_step(top: float, ticks: int = 4) -> float:
+    raw = top / ticks
+    mag = 10 ** math.floor(math.log10(raw)) if raw > 0 else 1
+    for m in (1, 2, 2.5, 5, 10):
+        if raw <= m * mag:
+            return m * mag
+    return 10 * mag
+
+
+def histogram_html(counts, edges, threshold: float, label: str) -> str:
+    """Columns of pixel counts per dB bin; bins below the threshold in the flood colour."""
+    counts = [float(c) for c in counts]
+    lo, hi = float(edges[0]), float(edges[-1])
+    peak = max(counts) if counts else 1.0
+    step = _nice_step(peak)
+    top = step * math.ceil(peak / step * 1.0001)
+
+    def fmt_tick(v):
+        return f"{v / 1e6:.1f} M" if top >= 1e6 else (f"{v / 1e3:.0f} k" if top >= 1e4 else f"{v:,.0f}")
+
+    grid = "".join(
+        f'<div class="grid" style="bottom:{v / top * 100:.2f}%"><span>{fmt_tick(v)}</span></div>'
+        for v in [i * step for i in range(int(round(top / step)) + 1)]
+    )
+    cols = "".join(
+        f'<i class="{"hit" if float(edges[i + 1]) <= threshold else ""}" style="height:{c / top * 100:.2f}%"></i>'
+        for i, c in enumerate(counts)
+    )
+    ref_x = (threshold - lo) / (hi - lo) * 100
+    xs = "".join(
+        f'<span style="left:{(v - lo) / (hi - lo) * 100:.2f}%">{num(v, 0) if v else "0"} dB</span>'
+        for v in range(int(math.ceil(lo / 5) * 5), int(hi) + 1, 5)
+    )
+    return (f'<div class="hist" role="img" aria-label="{esc(label)}">{grid}<div class="cols">{cols}</div>'
+            f'<div class="ref" style="left:{ref_x:.2f}%"><span>Threshold {num(threshold, 0)} dB</span></div></div>'
+            f'<div class="hist-x">{xs}</div>')
