@@ -1,2 +1,5 @@
 # offline test output (python bot/test_offline.py)
 _test_output/
+
+# alert subscribers and trigger state (python -m bot.alerts), never commit
+data/

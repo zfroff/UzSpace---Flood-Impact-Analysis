@@ -38,9 +38,53 @@ WELCOME_TEXT = (
     "\n"
     "<i>Post-event lookup for the 2020 flood, not a live warning.</i>\n"
     "\n"
+    "<b>Alerts:</b> subscribe and get a message when a new radar pass shows new flooding. "
+    "<b>Demo alert</b> shows what it looks like.\n"
+    "\n"
     "Choose an option below, or simply send a location or type coordinates like "
     "<code>40.58, 68.50</code>."
 )
+
+# ---------- alerts menu ----------
+
+ALERTS_INTRO = (
+    "<b>Flood alerts</b>\n"
+    "\n"
+    "After a dam breach or a big flood, the latest Sentinel-1 radar pass is processed into a new "
+    "flood map. When that happens, this bot sends an alert to its subscribers:\n"
+    "- <b>Residents</b>: a short notice and a route to the nearest safe place from your location.\n"
+    "- <b>Emergency services</b>: flooded area, exposed cropland, roads and people, priority locations.\n"
+    "- <b>Safe places</b> (school/clinic staff): your area may receive evacuees, which places are open.\n"
+    "\n"
+    "<i>Sentinel-1 passes here every 12 days, so alerts are not real-time and nothing is predicted. "
+    "This prototype sends only to subscribers of this bot.</i>"
+)
+
+DEMO_PICK_TEXT = (
+    "<b>Demo alert</b>\n"
+    "\n"
+    "Which alert do you want to see? It is sent only to you, using the 2020 Sardoba results."
+)
+
+
+def format_alerts_status(role_label: str | None) -> str:
+    if role_label:
+        status = f"You are subscribed as <b>{_esc(role_label)}</b>. Choose another role to switch."
+    else:
+        status = "You are not subscribed. Choose who you are:"
+    return f"{ALERTS_INTRO}\n\n{status}"
+
+
+def format_subscribed(role_label: str) -> str:
+    return (
+        f"✅ <b>Subscribed as {_esc(role_label)}.</b>\n"
+        "\n"
+        "When a new radar pass shows new flooding in the Sardoba area, you get an alert here. "
+        "Tap <b>Demo alert</b> to see what it looks like."
+    )
+
+
+UNSUBSCRIBED_TEXT = "You are unsubscribed and will get no more alerts. You can subscribe again any time."
 
 UNKNOWN_TEXT = "I did not understand that message. Choose an option below:"
 
@@ -383,7 +427,8 @@ def format_about(params: dict | None = None, provisional: bool = False) -> str:
         "",
         "<i>Data: contains modified Copernicus Sentinel data [2020]; ESA WorldCover 2020; "
         "JRC Global Surface Water (EC JRC / Google); "
-        "OpenStreetMap contributors (ODbL). Post-event lookup, not a live warning system.</i>",
+        "OpenStreetMap contributors (ODbL). Post-event lookup; alerts follow the latest radar "
+    "pass, not real-time.</i>",
     ]
     return "\n".join(lines)
 

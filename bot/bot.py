@@ -11,6 +11,11 @@ Flow: /start (sent by Telegram when a user opens the bot) or any unexpected mess
 main menu. Everything else is inline buttons; a location or typed "lat, lon" also works.
 A point result (map + caption) carries buttons for the before/after radar image, all data for
 the point and the web map. Callback data: "demo:flood", "menu:about", "ba:<lat>:<lon>", ...
+
+Alerts (bot/alerts.py): "Alerts" -> pick a role ("sub:<role>") or "unsub"; "Demo alert" sends the
+user's own role alert to that chat only ("dalert:<role>" when not subscribed). A background task
+checks outputs/flood_mask.tif every 10 minutes and broadcasts once to all subscribers when a new
+mask appears (in production: a new Sentinel-1 pass processed by the pipeline).
 """
 import sys
 from pathlib import Path
@@ -44,13 +49,18 @@ from aiogram.types import (  # noqa: E402
 )
 from dotenv import load_dotenv  # noqa: E402
 
+from bot import alerts  # noqa: E402
 from bot.messages import (  # noqa: E402
     BEFORE_AFTER_CAPTION,
+    DEMO_PICK_TEXT,
     DEMO_POINTS,
     LOCATION_HELP_TEXT,
     UNKNOWN_TEXT,
+    UNSUBSCRIBED_TEXT,
     WELCOME_TEXT,
     format_about,
+    format_alerts_status,
+    format_subscribed,
     format_impact,
     format_point_info,
     format_reply,
@@ -86,8 +96,43 @@ def main_menu_kb() -> InlineKeyboardMarkup:
         [InlineKeyboardButton(text="Check my location", callback_data="menu:loc")],
         [InlineKeyboardButton(text="Overall impact", callback_data="menu:impact"),
          InlineKeyboardButton(text="About the data", callback_data="menu:about")],
+        [InlineKeyboardButton(text="🔔 Alerts", callback_data="menu:alerts"),
+         InlineKeyboardButton(text="🚨 Demo alert", callback_data="alert:demo")],
         [InlineKeyboardButton(text="Open the web map", url=web_map_url())],
     ])
+
+
+def _role_buttons(prefix: str, current: str | None = None) -> list[list[InlineKeyboardButton]]:
+    rows = []
+    for role, label in alerts.ROLES.items():
+        mark = "✅ " if role == current else ""
+        rows.append([InlineKeyboardButton(text=f"{mark}{alerts.ROLE_ICONS[role]} {label}",
+                                          callback_data=f"{prefix}:{role}")])
+    return rows
+
+
+def alerts_kb(current: str | None) -> InlineKeyboardMarkup:
+    rows = _role_buttons("sub", current)
+    if current:
+        rows.append([InlineKeyboardButton(text="🚨 Demo alert", callback_data="alert:demo"),
+                     InlineKeyboardButton(text="Unsubscribe", callback_data="unsub")])
+    rows.append([InlineKeyboardButton(text="Main menu", callback_data="menu:main")])
+    return InlineKeyboardMarkup(inline_keyboard=rows)
+
+
+def subscribed_kb() -> InlineKeyboardMarkup:
+    return InlineKeyboardMarkup(inline_keyboard=[
+        [InlineKeyboardButton(text="🚨 Demo alert", callback_data="alert:demo")],
+        [InlineKeyboardButton(text="🔔 Alert settings", callback_data="menu:alerts"),
+         InlineKeyboardButton(text="Main menu", callback_data="menu:main")],
+    ])
+
+
+def demo_pick_kb() -> InlineKeyboardMarkup:
+    rows = _role_buttons("dalert")
+    rows.append([InlineKeyboardButton(text="🔔 Subscribe to alerts", callback_data="menu:alerts")])
+    rows.append([InlineKeyboardButton(text="Main menu", callback_data="menu:main")])
+    return InlineKeyboardMarkup(inline_keyboard=rows)
 
 
 def back_kb() -> InlineKeyboardMarkup:
@@ -287,6 +332,13 @@ async def cb_main(callback: CallbackQuery) -> None:
     await _show_text(callback, WELCOME_TEXT, main_menu_kb())
 
 
+@router.callback_query(F.data == "menu:new")
+async def cb_main_new(callback: CallbackQuery) -> None:
+    """Main menu as a new message (under an alert, so the alert itself stays readable)."""
+    await callback.answer()
+    await send_menu(callback.bot, _chat_id(callback))
+
+
 @router.callback_query(F.data == "menu:about")
 async def cb_about(callback: CallbackQuery) -> None:
     await callback.answer()
@@ -354,6 +406,62 @@ async def cb_point_info(callback: CallbackQuery) -> None:
     await callback.bot.send_message(chat_id, text, reply_markup=result_kb(lat, lon, True, skip="info"))
 
 
+# ---------- alerts: subscriptions and the demo alert ----------
+
+async def send_demo_alert(bot: Bot, chat_id: int, role: str) -> None:
+    """The role's alert, marked DEMO, to this chat only."""
+    text = await asyncio.to_thread(alerts.build_alert, role, INDEX, True)
+    await bot.send_message(chat_id, text, reply_markup=alerts.alert_kb(role),
+                           link_preview_options=alerts.NO_PREVIEW)
+
+
+@router.callback_query(F.data == "menu:alerts")
+async def cb_alerts(callback: CallbackQuery) -> None:
+    await callback.answer()
+    role = alerts.get_role(_chat_id(callback))
+    await _show_text(callback, format_alerts_status(alerts.ROLES.get(role)), alerts_kb(role))
+
+
+@router.callback_query(F.data.startswith("sub:"))
+async def cb_subscribe(callback: CallbackQuery) -> None:
+    role = callback.data.split(":", 1)[1]
+    if role not in alerts.ROLES:
+        await callback.answer("This button has expired.")
+        return
+    alerts.subscribe(_chat_id(callback), role)
+    await callback.answer(f"Subscribed: {alerts.ROLES[role]}")
+    await _show_text(callback, format_subscribed(alerts.ROLES[role]), subscribed_kb())
+
+
+@router.callback_query(F.data == "unsub")
+async def cb_unsubscribe(callback: CallbackQuery) -> None:
+    removed = alerts.unsubscribe(_chat_id(callback))
+    await callback.answer("Unsubscribed" if removed else "You were not subscribed.")
+    await _show_text(callback, f"{UNSUBSCRIBED_TEXT}\n\n{format_alerts_status(None)}", alerts_kb(None))
+
+
+@router.callback_query(F.data == "alert:demo")
+async def cb_demo_alert(callback: CallbackQuery) -> None:
+    chat_id = _chat_id(callback)
+    role = alerts.get_role(chat_id)
+    if role is None:  # not subscribed: let them pick which alert to see
+        await callback.answer()
+        await _show_text(callback, DEMO_PICK_TEXT, demo_pick_kb())
+        return
+    await callback.answer("Sending your demo alert...")
+    await send_demo_alert(callback.bot, chat_id, role)
+
+
+@router.callback_query(F.data.startswith("dalert:"))
+async def cb_demo_alert_role(callback: CallbackQuery) -> None:
+    role = callback.data.split(":", 1)[1]
+    if role not in alerts.ROLES:
+        await callback.answer("This button has expired.")
+        return
+    await callback.answer("Sending the demo alert...")
+    await send_demo_alert(callback.bot, _chat_id(callback), role)
+
+
 @router.callback_query()
 async def cb_unknown(callback: CallbackQuery) -> None:
     """Buttons from an older version of the bot, or anything unexpected: stop the spinner, show the menu."""
@@ -393,6 +501,40 @@ def warm_up() -> None:
     log.info("safety index ready in %.1fs (provisional mask: %s)", time.time() - t, INDEX.mask.provisional)
 
 
+async def check_mask_and_alert(bot: Bot, mask_path=None) -> dict | None:
+    """One trigger check. A new flood mask: rebuild the safety index, then alert all subscribers once.
+
+    In production every new Sentinel-1 pass processed by the pipeline writes a new
+    outputs/flood_mask.tif, and that is what fires this. Returns broadcast stats or None.
+    """
+    global INDEX
+    if not await asyncio.to_thread(alerts.mask_changed, mask_path):
+        return None
+    log.info("new flood mask found, rebuilding the safety index before alerting")
+    try:
+        from src.safety.safety import build_index
+
+        INDEX = await asyncio.to_thread(build_index)
+    except Exception:
+        log.exception("index rebuild failed, alerting with the previous index")
+    if not alerts.has_flooding(INDEX):
+        log.info("the new mask shows no new flooding, no alert sent")
+        return None
+    return await alerts.broadcast(bot, index=INDEX)
+
+
+async def alert_watcher(bot: Bot, interval_s: float = alerts.CHECK_INTERVAL_S) -> None:
+    """Background task: check for a new flood mask now and then every 10 minutes."""
+    while True:
+        try:
+            await check_mask_and_alert(bot)
+        except asyncio.CancelledError:
+            raise
+        except Exception:
+            log.exception("alert check failed")
+        await asyncio.sleep(interval_s)
+
+
 async def _run(token: str) -> None:
     bot = Bot(token=token, default=DefaultBotProperties(parse_mode=ParseMode.HTML))
     dp = build_dispatcher()
@@ -401,8 +543,12 @@ async def _run(token: str) -> None:
     except Exception:  # not fatal, e.g. network hiccup at startup
         log.warning("could not clear the command menu")
     await bot.delete_webhook(drop_pending_updates=True)
+    watcher = asyncio.create_task(alert_watcher(bot))
     log.info("polling Telegram")
-    await dp.start_polling(bot, allowed_updates=dp.resolve_used_update_types())
+    try:
+        await dp.start_polling(bot, allowed_updates=dp.resolve_used_update_types())
+    finally:
+        watcher.cancel()
 
 
 def main() -> None:
