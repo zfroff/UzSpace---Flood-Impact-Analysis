@@ -1,4 +1,4 @@
-﻿# Flood Impact Analysis: Sardoba Dam Breach, 1 May 2020
+# Flood Impact Analysis: Sardoba Dam Breach, 1 May 2020
 
 Uzspace Hackathon (organiser Uzcosmos, partner Latvian IT Cluster), **Challenge 1: Flood Impact Analysis, Flood Extent and Exposed Assets**.
 
