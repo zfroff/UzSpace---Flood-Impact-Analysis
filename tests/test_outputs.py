@@ -179,3 +179,52 @@ def test_priority_geojson_is_wgs84_and_matches_csv():
     g = g.set_index("location_id").loc[p["location_id"]]
     np.testing.assert_allclose(g.geometry.x.values, pd.to_numeric(p["lon"]).values, atol=1e-6)
     np.testing.assert_allclose(g.geometry.y.values, pd.to_numeric(p["lat"]).values, atol=1e-6)
+
+
+# --------------------------------------------------------------------------- report-only extras
+# Wilson CIs, S2 cross-check (3 extents + misses), GFM benchmark (3 extents). These read CSVs only,
+# so the check_outputs checks run here without the data pack.
+
+EXTENTS = list(check_outputs.EXTENTS)
+
+
+@pytest.fixture(scope="module")
+def ctx():
+    return check_outputs.Ctx(None)
+
+
+def test_validation_wilson(ctx):
+    w = _csv(check_outputs.OUT_WILSON)
+    assert list(w.columns) == check_outputs.WILSON_COLUMNS
+    assert list(w["metric"]) == ["detection_rate", "false_alarm_rate"]
+    for c in ("rate", "ci95_low", "ci95_high"):
+        assert pd.to_numeric(w[c]).between(0, 1).all(), c
+    assert w["notes"].str.contains("sample only").all()
+    check_outputs.check_wilson(ctx)
+
+
+def test_s2_crosscheck_extents(ctx):
+    s = _csv(check_outputs.OUT_S2)
+    assert list(s.columns) == ["metric", "value", "unit", "notes"]
+    v = dict(zip(s["metric"], s["value"]))
+    for e in EXTENTS:
+        for k in ("sar_ha", "both_ha", "iou", "precision", "recall", "f1"):
+            assert f"extent_{e}_{k}" in v, f"extent_{e}_{k}"
+    check_outputs.check_s2_crosscheck(ctx)
+
+
+def test_s2_misses(ctx):
+    m = _csv(check_outputs.OUT_S2_MISSES)
+    assert list(m.columns) == ["metric", "value", "unit", "notes"]
+    assert {"s2_new_water_ha", "miss_ha", "miss_pct_of_s2_new_water", "miss_on_cropland_pct"} <= set(m["metric"])
+    check_outputs.check_s2_misses(ctx)
+
+
+def test_benchmark_extents(ctx, sval):
+    b = _csv(check_outputs.OUT_BENCHMARK)
+    assert list(b.columns) == check_outputs.BENCHMARK_COLUMNS
+    ext = b[b["metric"] == "extent_vs_gfm"]
+    assert list(ext["extent"]) == EXTENTS
+    assert float(ext.loc[ext["extent"] == "headline", "value"].item()) == pytest.approx(
+        sval["likely_newly_flooded_area"], abs=0.01)
+    check_outputs.check_benchmark(ctx)
