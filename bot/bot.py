@@ -284,10 +284,16 @@ async def on_start(message: Message) -> None:
     await send_menu(message.bot, message.chat.id)
 
 
+# Demo mode: the jury and testers are not standing in the 2020 flood, so a shared location is
+# answered for one fixed place inside the mapped flood. Typed coordinates still check any point.
+DEMO_LOCATION = (40.55137, 68.48448)  # (lat, lon)
+
+
 @router.message(F.location)
 async def on_location(message: Message) -> None:
-    loc = message.location
-    await send_point(message.bot, message.chat.id, loc.latitude, loc.longitude)
+    lat, lon = DEMO_LOCATION
+    note = "<i>Demo: a shared location is shown as a point inside the 2020 flood area.</i>"
+    await send_point(message.bot, message.chat.id, lat, lon, note=note)
 
 
 @router.message(F.text.in_(LEGACY_DEMO_TEXTS))
